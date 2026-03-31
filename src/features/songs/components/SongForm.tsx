@@ -1,0 +1,136 @@
+import { useFieldArray, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { LINK_TYPES } from '@/constants'
+import { SongSchema, type SongFormValues } from '../schemas'
+import type { SongWithLinks } from '../api'
+
+interface Props {
+  existing?: SongWithLinks
+  onSubmit: (data: SongFormValues) => void
+  isPending: boolean
+  onClose: () => void
+}
+
+export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<SongFormValues>({
+    resolver: zodResolver(SongSchema),
+    defaultValues: {
+      title: existing?.title ?? '',
+      artist: existing?.artist ?? '',
+      lyrics: existing?.lyrics ?? '',
+      links: existing?.song_links.map((l) => ({ type: l.type, url: l.url })) ?? [],
+    },
+  })
+
+  const { fields, append, remove } = useFieldArray({ control, name: 'links' })
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900">
+          {existing ? 'Edit Song' : 'Add Song'}
+        </h2>
+
+        <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">Title *</label>
+            <input
+              type="text"
+              {...register('title')}
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+            />
+            {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">Artist</label>
+            <input
+              type="text"
+              {...register('artist')}
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">Lyrics</label>
+            <textarea
+              {...register('lyrics')}
+              rows={6}
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm font-mono"
+            />
+            {errors.lyrics && <p className="mt-1 text-xs text-red-600">{errors.lyrics.message}</p>}
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="text-sm font-medium text-slate-700">Links</label>
+              <button
+                type="button"
+                onClick={() => {
+                  append({ type: 'Other', url: '' })
+                }}
+                className="text-xs text-blue-600 hover:text-blue-700"
+              >
+                + Add Link
+              </button>
+            </div>
+            <div className="space-y-2">
+              {fields.map((field, index) => (
+                <div key={field.id} className="flex gap-2">
+                  <select
+                    {...register(`links.${String(index)}.type`)}
+                    className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                  >
+                    {LINK_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="url"
+                    {...register(`links.${String(index)}.url`)}
+                    placeholder="https://..."
+                    className="flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      remove(index)
+                    }}
+                    className="text-slate-400 hover:text-red-500"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+            {errors.links && <p className="mt-1 text-xs text-red-600">{errors.links.message}</p>}
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

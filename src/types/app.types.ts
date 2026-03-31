@@ -1,0 +1,19 @@
+import type { AssignmentRole, UserRole } from '@/constants'
+
+export type NotificationType = 'reminder' | 'assignment' | 'blockout_alert'
+
+export type AppNotification =
+  | { type: 'reminder'; eventName: string; eventDate: string; role: AssignmentRole }
+  | { type: 'assignment'; eventName: string; eventDate: string; role: AssignmentRole }
+  | { type: 'blockout_alert'; memberName: string; startDate: string; endDate: string }
+
+export type Session =
+  | {
+      status: 'authenticated'
+      volunteerId: number
+      role: UserRole
+      name: string
+      grantedUntil: string | null
+    }
+  | { status: 'guest' }
+  | { status: 'loading' }

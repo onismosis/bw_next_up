@@ -1,0 +1,97 @@
+import { useState } from 'react'
+import type { SongWithLinks } from '../api'
+import { SongCard } from './SongCard'
+import { SongForm } from './SongForm'
+import { useCreateSong, useDeleteSong, useUpdateSong } from '../hooks'
+import type { SongFormValues } from '../schemas'
+
+interface Props {
+  songs: SongWithLinks[]
+  canEdit: boolean
+  grantedUntil?: string | null
+}
+
+export function SongList({ songs, canEdit }: Props) {
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<SongWithLinks | null>(null)
+
+  const createSong = useCreateSong()
+  const updateSong = useUpdateSong()
+  const deleteSong = useDeleteSong()
+
+  const handleCreate = ({ title, artist, lyrics }: SongFormValues) => {
+    createSong.mutate(
+      { title, artist: artist ?? null, lyrics: lyrics ?? null },
+      {
+        onSuccess: () => {
+          setAdding(false)
+        },
+      },
+    )
+  }
+
+  const handleUpdate = (song: SongWithLinks, { title, artist, lyrics }: SongFormValues) => {
+    updateSong.mutate(
+      { id: song.id, patch: { title, artist: artist ?? null, lyrics: lyrics ?? null } },
+      {
+        onSuccess: () => {
+          setEditing(null)
+        },
+      },
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      {canEdit && (
+        <button
+          onClick={() => {
+            setAdding(true)
+          }}
+          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          + Add Song
+        </button>
+      )}
+
+      {songs.length === 0 && <p className="text-sm text-slate-500">No songs in the list yet.</p>}
+
+      {songs.map((song) => (
+        <SongCard
+          key={song.id}
+          song={song}
+          canEdit={canEdit}
+          onEdit={() => {
+            setEditing(song)
+          }}
+          onDelete={() => {
+            deleteSong.mutate(song.id)
+          }}
+        />
+      ))}
+
+      {adding && (
+        <SongForm
+          onSubmit={handleCreate}
+          isPending={createSong.isPending}
+          onClose={() => {
+            setAdding(false)
+          }}
+        />
+      )}
+
+      {editing && (
+        <SongForm
+          existing={editing}
+          onSubmit={(data) => {
+            handleUpdate(editing, data)
+          }}
+          isPending={updateSong.isPending}
+          onClose={() => {
+            setEditing(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}

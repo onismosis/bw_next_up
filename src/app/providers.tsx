@@ -1,0 +1,37 @@
+import { useEffect } from 'react'
+import { RouterProvider } from 'react-router-dom'
+import { useInitAuth } from '@/features/auth/hooks'
+import { queryClient } from '@/lib/queryClient'
+import { OfflineBanner } from '@/shared/ui/OfflineBanner'
+import { UpdateToast } from '@/shared/ui/UpdateToast'
+import { router } from './router'
+
+function AuthInit() {
+  useInitAuth()
+  return null
+}
+
+function OnlineRefresh() {
+  useEffect(() => {
+    const handleOnline = () => {
+      void queryClient.invalidateQueries()
+    }
+    window.addEventListener('online', handleOnline)
+    return () => {
+      window.removeEventListener('online', handleOnline)
+    }
+  }, [])
+  return null
+}
+
+export function AppProviders() {
+  return (
+    <>
+      <AuthInit />
+      <OnlineRefresh />
+      <OfflineBanner />
+      <UpdateToast />
+      <RouterProvider router={router} />
+    </>
+  )
+}

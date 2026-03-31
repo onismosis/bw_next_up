@@ -1,0 +1,108 @@
+import { useEffect } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/queryKeys'
+import { supabase, type Tables } from '@/lib/supabase'
+import {
+  createAssignment,
+  createEvent,
+  deleteAssignment,
+  getAssignmentsWithVolunteers,
+  getEvents,
+} from './api'
+
+export function useEvents() {
+  return useQuery({
+    queryKey: queryKeys.events.all(),
+    queryFn: getEvents,
+  })
+}
+
+export function useCreateEvent() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createEvent,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.events.all() })
+    },
+  })
+}
+
+export function useAssignments(eventId: number) {
+  return useQuery({
+    queryKey: queryKeys.assignments.byEvent(eventId),
+    queryFn: () => getAssignmentsWithVolunteers(eventId),
+    enabled: eventId > 0,
+  })
+}
+
+export function useCreateAssignment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createAssignment,
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.assignments.byEvent(variables.event_id),
+      })
+    },
+  })
+}
+
+export function useDeleteAssignment(eventId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteAssignment,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.assignments.byEvent(eventId),
+      })
+    },
+  })
+}
+
+export function useAssignmentRealtime(eventId: number) {
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (eventId <= 0) return
+
+    const channel = supabase
+      .channel(`assignments:event_id=eq.${String(eventId)}`)
+      .on<Tables<'assignments'>>(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'assignments',
+          filter: `event_id=eq.${String(eventId)}`,
+        },
+        () => {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.assignments.byEvent(eventId),
+          })
+        },
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [eventId, queryClient])
+}
+
+export function useMyAssignments(volunteerId: number) {
+  return useQuery({
+    queryKey: queryKeys.assignments.byVolunteer(volunteerId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('assignments')
+        .select('*, events(id, date, name)')
+        .eq('volunteer_id', volunteerId)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return data as (Tables<'assignments'> & {
+        events: { id: number; date: string; name: string } | null
+      })[]
+    },
+    enabled: volunteerId > 0,
+  })
+}

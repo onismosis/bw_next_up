@@ -1,0 +1,85 @@
+import { supabase } from '@/lib/supabase'
+import type { Tables, Inserts, Updates } from '@/lib/supabase'
+
+export type Song = Tables<'songs'>
+export type SongLink = Tables<'song_links'>
+export type SongEditorGrant = Tables<'song_editor_grants'>
+
+export type SongWithLinks = Song & { song_links: SongLink[] }
+
+export async function getSongs(): Promise<SongWithLinks[]> {
+  const { data, error } = await supabase.from('songs').select('*, song_links(*)').order('title')
+  if (error) throw error
+  return data as SongWithLinks[]
+}
+
+export async function createSong(
+  payload: Omit<Inserts<'songs'>, 'id' | 'created_at'>,
+): Promise<Song> {
+  const { data, error } = await supabase.from('songs').insert(payload).select().single()
+  if (error) throw error
+  return data
+}
+
+export async function updateSong(id: number, patch: Omit<Updates<'songs'>, 'id'>): Promise<Song> {
+  const { data, error } = await supabase.from('songs').update(patch).eq('id', id).select().single()
+  if (error) throw error
+  return data
+}
+
+export async function deleteSong(id: number): Promise<void> {
+  const { error } = await supabase.from('songs').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function createSongLink(
+  payload: Omit<Inserts<'song_links'>, 'id'>,
+): Promise<SongLink> {
+  const { data, error } = await supabase.from('song_links').insert(payload).select().single()
+  if (error) throw error
+  return data
+}
+
+export async function deleteSongLink(id: number): Promise<void> {
+  const { error } = await supabase.from('song_links').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function getActiveGrants(): Promise<SongEditorGrant[]> {
+  const { data, error } = await supabase
+    .from('song_editor_grants')
+    .select('*')
+    .is('revoked_at', null)
+    .gt('expires_at', new Date().toISOString())
+  if (error) throw error
+  return data
+}
+
+export async function grantSongEditor(volunteerId: number, expiresAt: string): Promise<void> {
+  const { error: grantError } = await supabase.from('song_editor_grants').insert({
+    volunteer_id: volunteerId,
+    granted_by: 0,
+    expires_at: expiresAt,
+  })
+  if (grantError) throw grantError
+
+  const { error: updateError } = await supabase
+    .from('volunteers')
+    .update({ song_editor_granted_until: expiresAt })
+    .eq('id', volunteerId)
+  if (updateError) throw updateError
+}
+
+export async function revokeSongEditor(grantId: number, volunteerId: number): Promise<void> {
+  const { error: revokeError } = await supabase
+    .from('song_editor_grants')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('id', grantId)
+  if (revokeError) throw revokeError
+
+  const { error: updateError } = await supabase
+    .from('volunteers')
+    .update({ song_editor_granted_until: null })
+    .eq('id', volunteerId)
+  if (updateError) throw updateError
+}

@@ -1,0 +1,105 @@
+import { useState } from 'react'
+import type { TallyRow } from '../api'
+import type { AssignmentRole } from '@/constants'
+
+type SortKey = 'name' | 'lead_count' | 'bgv_count' | 'instrumentalist_count' | 'total'
+type RoleFilter = AssignmentRole | 'all'
+
+interface Props {
+  rows: TallyRow[]
+}
+
+export function TallyTable({ rows }: Props) {
+  const [sortKey, setSortKey] = useState<SortKey>('total')
+  const [sortAsc, setSortAsc] = useState(false)
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) setSortAsc(!sortAsc)
+    else {
+      setSortKey(key)
+      setSortAsc(false)
+    }
+  }
+
+  const sorted = [...rows].sort((a, b) => {
+    const av = a[sortKey]
+    const bv = b[sortKey]
+    if (typeof av === 'string' && typeof bv === 'string') {
+      return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av)
+    }
+    return sortAsc ? (av as number) - (bv as number) : (bv as number) - (av as number)
+  })
+
+  const roleFilters: { label: string; value: RoleFilter }[] = [
+    { label: 'All', value: 'all' },
+    { label: 'Lead', value: 'Lead' },
+    { label: 'BGV', value: 'BGV' },
+    { label: 'Instrumentalist', value: 'Instrumentalist' },
+  ]
+
+  const col = (key: SortKey, label: string) => (
+    <th
+      className="cursor-pointer px-4 py-2 text-left text-xs font-semibold text-slate-500 hover:text-slate-700"
+      onClick={() => {
+        handleSort(key)
+      }}
+    >
+      {label} {sortKey === key ? (sortAsc ? '▲' : '▼') : ''}
+    </th>
+  )
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        {roleFilters.map((f) => (
+          <button
+            key={f.value}
+            onClick={() => {
+              setRoleFilter(f.value)
+            }}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
+              roleFilter === f.value
+                ? 'bg-blue-600 text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50">
+            <tr>
+              {col('name', 'Name')}
+              {(roleFilter === 'all' || roleFilter === 'Lead') && col('lead_count', 'Lead')}
+              {(roleFilter === 'all' || roleFilter === 'BGV') && col('bgv_count', 'BGV')}
+              {(roleFilter === 'all' || roleFilter === 'Instrumentalist') &&
+                col('instrumentalist_count', 'Instr.')}
+              {col('total', 'Total')}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((row) => (
+              <tr key={row.id} className="border-t border-slate-100 hover:bg-slate-50">
+                <td className="px-4 py-2 font-medium text-slate-900">{row.name}</td>
+                {(roleFilter === 'all' || roleFilter === 'Lead') && (
+                  <td className="px-4 py-2 text-slate-600">{row.lead_count}</td>
+                )}
+                {(roleFilter === 'all' || roleFilter === 'BGV') && (
+                  <td className="px-4 py-2 text-slate-600">{row.bgv_count}</td>
+                )}
+                {(roleFilter === 'all' || roleFilter === 'Instrumentalist') && (
+                  <td className="px-4 py-2 text-slate-600">{row.instrumentalist_count}</td>
+                )}
+                <td className="px-4 py-2 font-semibold text-slate-900">{row.total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,25 @@
+export const queryKeys = {
+  volunteers: {
+    all: () => ['volunteers'] as const,
+    byId: (id: number) => ['volunteers', id] as const,
+  },
+  assignments: {
+    byEvent: (eventId: number) => ['assignments', 'event', eventId] as const,
+    byVolunteer: (volunteerId: number) => ['assignments', 'volunteer', volunteerId] as const,
+  },
+  tally: (startDate: string, endDate: string) => ['tally', startDate, endDate] as const,
+  blockouts: {
+    byVolunteer: (volunteerId: number) => ['blockouts', volunteerId] as const,
+  },
+  events: {
+    all: () => ['events'] as const,
+  },
+  songs: {
+    all: () => ['songs'] as const,
+    grants: () => ['song-grants'] as const,
+  },
+  notifications: {
+    log: (volunteerId: number) => ['notifications', volunteerId] as const,
+    settings: (volunteerId: number) => ['notification-settings', volunteerId] as const,
+  },
+} as const
