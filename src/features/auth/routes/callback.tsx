@@ -1,29 +1,54 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
-import { getCurrentVolunteer } from '../api'
+import { ensureVolunteer } from '../api'
 
 export default function CallbackPage() {
   const navigate = useNavigate()
 
   useEffect(() => {
+    let cancelled = false
+
     const handle = async () => {
-      const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.search)
+      try {
+        const code = new URLSearchParams(window.location.search).get('code')
 
-      if (error) {
-        void navigate('/login')
-        return
-      }
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code)
+          if (error) throw error
+        }
 
-      const volunteer = await getCurrentVolunteer(data.user.id)
-      if (volunteer?.role === 'admin') {
-        void navigate('/admin/roster')
-      } else {
-        void navigate('/member/schedule')
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+
+        const authUser = session?.user
+        if (!authUser) {
+          if (!cancelled) {
+            void navigate('/login', { replace: true })
+          }
+          return
+        }
+
+        const volunteer = await ensureVolunteer(authUser)
+
+        if (!cancelled) {
+          void navigate(volunteer.role === 'admin' ? '/admin/roster' : '/member/schedule', {
+            replace: true,
+          })
+        }
+      } catch {
+        if (!cancelled) {
+          void navigate('/login', { replace: true })
+        }
       }
     }
 
     void handle()
+
+    return () => {
+      cancelled = true
+    }
   }, [navigate])
 
   return (

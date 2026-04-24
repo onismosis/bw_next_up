@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 
 export default function LoginPage() {
@@ -43,9 +44,9 @@ export default function LoginPage() {
         </div>
 
         <div className="text-center">
-          <a href="/" className="text-sm text-slate-500 hover:text-slate-700">
+          <Link to="/songs" className="text-sm text-slate-500 hover:text-slate-700">
             Continue as Guest
-          </a>
+          </Link>
         </div>
       </div>
     </div>

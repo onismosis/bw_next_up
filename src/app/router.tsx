@@ -17,6 +17,11 @@ export const router = createBrowserRouter([
         lazy: () =>
           import('@/features/auth/routes/callback').then((m) => ({ Component: m.default })),
       },
+      {
+        path: '/songs',
+        lazy: () =>
+          import('@/features/songs/routes/public-songs').then((m) => ({ Component: m.default })),
+      },
     ],
   },
   {

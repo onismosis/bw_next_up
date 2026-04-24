@@ -1,6 +1,7 @@
+import type { User } from '@supabase/supabase-js'
 import { useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { getCurrentVolunteer, upsertVolunteer } from './api'
+import { ensureVolunteer } from './api'
 import { useAuthStore } from './store'
 
 export function useSession() {
@@ -11,26 +12,14 @@ export function useInitAuth() {
   const setSession = useAuthStore((state) => state.setSession)
 
   useEffect(() => {
-    const resolveSession = async (authUser: { id: string } | null) => {
+    const resolveSession = async (authUser: User | null) => {
       if (!authUser) {
         setSession({ status: 'guest' })
         return
       }
 
       try {
-        let volunteer = await getCurrentVolunteer(authUser.id)
-
-        if (!volunteer) {
-          const userMeta = (await supabase.auth.getUser()).data.user?.user_metadata as
-            | { full_name?: string; email?: string; avatar_url?: string }
-            | undefined
-          volunteer = await upsertVolunteer(
-            authUser.id,
-            userMeta?.full_name ?? userMeta?.email ?? 'Unknown',
-            userMeta?.email ?? '',
-            userMeta?.avatar_url ?? null,
-          )
-        }
+        const volunteer = await ensureVolunteer(authUser)
 
         setSession({
           status: 'authenticated',
