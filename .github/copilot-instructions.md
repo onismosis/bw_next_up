@@ -31,8 +31,8 @@ Trust these instructions. Only search the codebase if the information here is in
 Three `VITE_*` vars are required at both build time and runtime:
 
 ```
-VITE_SUPABASE_URL=https://<project>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon key>
+VITE_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+VITE_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 VITE_PUBLIC_VAPID_KEY=<base64 VAPID public key>
 ```
 
