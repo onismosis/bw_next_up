@@ -8,20 +8,27 @@ returns table (
   instrumentalist_count bigint,
   total                 bigint
 )
-language sql security definer as $$
+language sql
+security definer
+as $$
   select
     v.id,
     v.name,
-    count(*) filter (where a.role = 'Lead'),
-    count(*) filter (where a.role = 'BGV'),
-    count(*) filter (where a.role = 'Instrumentalist'),
-    count(*)
+    count(e.id) filter (where a.role = 'Lead') as lead_count,
+    count(e.id) filter (where a.role = 'BGV') as bgv_count,
+    count(e.id) filter (where a.role = 'Instrumentalist') as instrumentalist_count,
+    count(e.id) as total
   from volunteers v
   left join assignments a on a.volunteer_id = v.id
-  left join events e on e.id = a.event_id
-    and e.date between start_date and end_date
+  left join events e
+    on e.id = a.event_id
+   and e.date between start_date and end_date
   where (
-    exists (select 1 from volunteers where auth_id = auth.uid() and role = 'admin')
+    exists (
+      select 1
+      from volunteers
+      where auth_id = auth.uid() and role = 'admin'
+    )
     or v.auth_id = auth.uid()
   )
   group by v.id, v.name
