@@ -164,7 +164,10 @@ import { createClient } from '@supabase/supabase-js'
 import { env } from '@/lib/env'
 import type { Database } from '@/types/database.types'
 
-export const supabase = createClient<Database>(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY)
+export const supabase = createClient<Database>(
+  env.VITE_PUBLIC_SUPABASE_URL,
+  env.VITE_PUBLIC_SUPABASE_ANON_KEY,
+)
 
 export type Tables<T extends keyof Database['public']['Tables']> =
   Database['public']['Tables'][T]['Row']
@@ -185,8 +188,8 @@ Validate `import.meta.env` with Zod at startup instead of manually checking stri
 import { z } from 'zod'
 
 const EnvSchema = z.object({
-  VITE_SUPABASE_URL: z.string().url(),
-  VITE_SUPABASE_ANON_KEY: z.string().min(1),
+  VITE_PUBLIC_SUPABASE_URL: z.string().url(),
+  VITE_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   VITE_PUBLIC_VAPID_KEY: z.string().min(1),
 })
 
@@ -196,8 +199,8 @@ export const env = EnvSchema.parse(import.meta.env)
 ```ts
 // src/vite-env.d.ts
 interface ImportMetaEnv {
-  readonly VITE_SUPABASE_URL: string
-  readonly VITE_SUPABASE_ANON_KEY: string
+  readonly VITE_PUBLIC_SUPABASE_URL: string
+  readonly VITE_PUBLIC_SUPABASE_ANON_KEY: string
   readonly VITE_PUBLIC_VAPID_KEY: string
 }
 ```
@@ -915,7 +918,7 @@ pnpm exec supabase gen types typescript --linked --schema public > src/types/dat
 1. Supabase project created and linked locally.
 2. Google and Apple OAuth providers configured in Supabase Auth.
 3. Vercel project linked to the repo.
-4. `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_PUBLIC_VAPID_KEY` added to Vercel env vars.
+4. `VITE_PUBLIC_SUPABASE_URL`, `VITE_PUBLIC_SUPABASE_ANON_KEY`, and `VITE_PUBLIC_VAPID_KEY` added to Vercel env vars.
 5. `VAPID_PRIVATE_KEY` stored as a Supabase secret only.
 6. Vercel production, preview, and any staging domains added to Supabase Auth redirect URLs / allowed origins.
 7. Supabase environment strategy agreed: local + staging + production, or an approved branching equivalent.
