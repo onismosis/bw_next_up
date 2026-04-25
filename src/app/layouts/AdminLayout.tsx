@@ -8,6 +8,7 @@ const navItems = [
   { to: '/admin/members', label: 'Members' },
   { to: '/admin/tally', label: 'Tally' },
   { to: '/admin/songs', label: 'Songs' },
+  { to: '/admin/settings', label: 'Settings' },
 ]
 
 export function AdminLayout() {

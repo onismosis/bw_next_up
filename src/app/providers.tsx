@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router-dom'
 import { useInitAuth } from '@/features/auth/hooks'
 import { queryClient } from '@/lib/queryClient'
 import { OfflineBanner } from '@/shared/ui/OfflineBanner'
+import { ErrorToast } from '@/shared/ui/ErrorToast'
 import { UpdateToast } from '@/shared/ui/UpdateToast'
 import { router } from './router'
 
@@ -30,6 +31,7 @@ export function AppProviders() {
       <AuthInit />
       <OnlineRefresh />
       <OfflineBanner />
+      <ErrorToast />
       <UpdateToast />
       <RouterProvider router={router} />
     </>

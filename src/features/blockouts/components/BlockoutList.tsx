@@ -53,6 +53,9 @@ export function BlockoutList({ blockouts, volunteerId }: Props) {
               </button>
               <button
                 onClick={() => {
+                  if (!window.confirm('Delete this blockout? This cannot be undone.')) {
+                    return
+                  }
                   deleteBlockout.mutate(b.id)
                 }}
                 disabled={deleteBlockout.isPending}

@@ -66,6 +66,9 @@ export function SongList({ songs, canEdit }: Props) {
             setEditing(song)
           }}
           onDelete={() => {
+            if (!window.confirm(`Delete "${song.title}"? This cannot be undone.`)) {
+              return
+            }
             deleteSong.mutate(song.id)
           }}
         />

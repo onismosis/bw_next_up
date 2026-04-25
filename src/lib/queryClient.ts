@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 import { del, get, set } from 'idb-keyval'
 
@@ -9,6 +9,16 @@ const idbStorage = {
 }
 
 export const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      const fallback = 'Something went wrong. Please try again.'
+      const message = error instanceof Error && error.message.length > 0 ? error.message : fallback
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('app:mutation-error', { detail: { message } }))
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,

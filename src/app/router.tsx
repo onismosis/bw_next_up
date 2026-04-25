@@ -1,12 +1,15 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AdminLayout } from '@/app/layouts/AdminLayout'
 import { MemberLayout } from '@/app/layouts/MemberLayout'
 import { PublicLayout } from '@/app/layouts/PublicLayout'
 import { requireAdminLoader, requireMemberLoader } from '@/features/auth/loaders'
+import { NotFoundPage } from '@/app/routes/NotFoundPage'
+import { RouteErrorPage } from '@/app/routes/RouteErrorPage'
 
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
+    errorElement: <RouteErrorPage />,
     children: [
       {
         path: '/login',
@@ -27,8 +30,13 @@ export const router = createBrowserRouter([
   {
     path: '/admin',
     element: <AdminLayout />,
+    errorElement: <RouteErrorPage />,
     loader: requireAdminLoader,
     children: [
+      {
+        index: true,
+        element: <Navigate to="roster" replace />,
+      },
       {
         path: 'roster',
         lazy: () =>
@@ -57,13 +65,25 @@ export const router = createBrowserRouter([
             Component: m.default,
           })),
       },
+      {
+        path: 'settings',
+        lazy: () =>
+          import('@/features/notifications/routes/notification-settings').then((m) => ({
+            Component: m.default,
+          })),
+      },
     ],
   },
   {
     path: '/member',
     element: <MemberLayout />,
+    errorElement: <RouteErrorPage />,
     loader: requireMemberLoader,
     children: [
+      {
+        index: true,
+        element: <Navigate to="schedule" replace />,
+      },
       {
         path: 'schedule',
         lazy: () =>
@@ -85,10 +105,22 @@ export const router = createBrowserRouter([
             Component: m.default,
           })),
       },
+      {
+        path: 'settings',
+        lazy: () =>
+          import('@/features/notifications/routes/notification-settings').then((m) => ({
+            Component: m.default,
+          })),
+      },
     ],
   },
   {
     path: '/',
+    errorElement: <RouteErrorPage />,
     lazy: () => import('@/features/auth/routes/login').then((m) => ({ Component: m.default })),
+  },
+  {
+    path: '*',
+    element: <NotFoundPage />,
   },
 ])

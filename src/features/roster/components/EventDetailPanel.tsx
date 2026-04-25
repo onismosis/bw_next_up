@@ -15,8 +15,14 @@ export function EventDetailPanel({ event, onClose }: Props) {
   useAssignmentRealtime(event.id)
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="w-full max-w-md bg-white shadow-xl border-l border-slate-200 flex flex-col">
+    <div className="fixed inset-0 z-40 flex" onClick={onClose}>
+      <div className="flex-1 bg-black/30" />
+      <div
+        className="w-full max-w-md border-l border-slate-200 bg-white shadow-xl flex flex-col"
+        onClick={(e) => {
+          e.stopPropagation()
+        }}
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <div>
             <h2 className="font-semibold text-slate-900">{event.name}</h2>
@@ -43,6 +49,9 @@ export function EventDetailPanel({ event, onClose }: Props) {
               </div>
               <button
                 onClick={() => {
+                  if (!window.confirm(`Remove ${a.volunteers.name} from ${event.name}?`)) {
+                    return
+                  }
                   deleteAssignment.mutate(a.id)
                 }}
                 disabled={deleteAssignment.isPending}

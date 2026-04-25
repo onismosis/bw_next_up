@@ -7,6 +7,7 @@ const navItems = [
   { to: '/member/schedule', label: 'My Schedule' },
   { to: '/member/blockouts', label: 'Blockouts' },
   { to: '/member/songs', label: 'Songs' },
+  { to: '/member/settings', label: 'Settings' },
 ]
 
 export function MemberLayout() {
