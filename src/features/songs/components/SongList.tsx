@@ -19,20 +19,21 @@ export function SongList({ songs, canEdit }: Props) {
   const updateSong = useUpdateSong()
   const deleteSong = useDeleteSong()
 
-  const handleCreate = ({ title, artist, lyrics }: SongFormValues) => {
-    createSong.mutate(
-      { title, artist: artist ?? null, lyrics: lyrics ?? null },
-      {
-        onSuccess: () => {
-          setAdding(false)
-        },
+  const handleCreate = (data: SongFormValues) => {
+    createSong.mutate(data, {
+      onSuccess: () => {
+        setAdding(false)
       },
-    )
+    })
   }
 
-  const handleUpdate = (song: SongWithLinks, { title, artist, lyrics }: SongFormValues) => {
+  const handleUpdate = (song: SongWithLinks, { title, artist, lyrics, links }: SongFormValues) => {
     updateSong.mutate(
-      { id: song.id, patch: { title, artist: artist ?? null, lyrics: lyrics ?? null } },
+      {
+        id: song.id,
+        patch: { title, artist: artist ?? null, lyrics: lyrics ?? null },
+        links,
+      },
       {
         onSuccess: () => {
           setEditing(null)

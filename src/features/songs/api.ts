@@ -1,11 +1,25 @@
 import { supabase } from '@/lib/supabase'
 import type { Tables, Inserts, Updates } from '@/lib/supabase'
+import { z } from 'zod'
 
 export type Song = Tables<'songs'>
 export type SongLink = Tables<'song_links'>
 export type SongEditorGrant = Tables<'song_editor_grants'>
 
 export type SongWithLinks = Song & { song_links: SongLink[] }
+type SongLinkInput = Omit<Inserts<'song_links'>, 'id' | 'song_id'>
+const SongIdSchema = z.object({ id: z.number() })
+
+async function getSongById(id: number): Promise<SongWithLinks> {
+  const { data, error } = await supabase
+    .from('songs')
+    .select('*, song_links(*)')
+    .eq('id', id)
+    .single()
+
+  if (error) throw error
+  return data as SongWithLinks
+}
 
 export async function getSongs(): Promise<SongWithLinks[]> {
   const { data, error } = await supabase.from('songs').select('*, song_links(*)').order('title')
@@ -15,16 +29,44 @@ export async function getSongs(): Promise<SongWithLinks[]> {
 
 export async function createSong(
   payload: Omit<Inserts<'songs'>, 'id' | 'created_at'>,
-): Promise<Song> {
+  links: SongLinkInput[],
+): Promise<SongWithLinks> {
   const { data, error } = await supabase.from('songs').insert(payload).select().single()
   if (error) throw error
-  return data
+
+  const { id: songId } = SongIdSchema.parse(data)
+
+  if (links.length > 0) {
+    const { error: linksError } = await supabase
+      .from('song_links')
+      .insert(links.map((link) => ({ ...link, song_id: songId })))
+    if (linksError) throw linksError
+  }
+
+  return getSongById(songId)
 }
 
-export async function updateSong(id: number, patch: Omit<Updates<'songs'>, 'id'>): Promise<Song> {
+export async function updateSong(
+  id: number,
+  patch: Omit<Updates<'songs'>, 'id'>,
+  links: SongLinkInput[],
+): Promise<SongWithLinks> {
   const { data, error } = await supabase.from('songs').update(patch).eq('id', id).select().single()
   if (error) throw error
-  return data
+
+  const { id: songId } = SongIdSchema.parse(data)
+
+  const { error: deleteLinksError } = await supabase.from('song_links').delete().eq('song_id', id)
+  if (deleteLinksError) throw deleteLinksError
+
+  if (links.length > 0) {
+    const { error: insertLinksError } = await supabase
+      .from('song_links')
+      .insert(links.map((link) => ({ ...link, song_id: id })))
+    if (insertLinksError) throw insertLinksError
+  }
+
+  return getSongById(songId)
 }
 
 export async function deleteSong(id: number): Promise<void> {
