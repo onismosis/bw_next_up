@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Event } from '../api'
 import { useAssignments, useAssignmentRealtime, useDeleteAssignment } from '../hooks'
 import { AssignDialog } from './AssignDialog'
@@ -14,10 +14,27 @@ export function EventDetailPanel({ event, onClose }: Props) {
   const deleteAssignment = useDeleteAssignment(event.id)
   useAssignmentRealtime(event.id)
 
+  useEffect(() => {
+    if (assigning) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [assigning, onClose])
+
   return (
     <div className="fixed inset-0 z-40 flex" onClick={onClose}>
       <div className="flex-1 bg-black/30" />
       <div
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-md border-l border-slate-200 bg-white shadow-xl flex flex-col"
         onClick={(e) => {
           e.stopPropagation()

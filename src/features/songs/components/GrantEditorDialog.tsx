@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSession } from '@/features/auth/hooks'
 import { useVolunteers } from '@/features/members/hooks'
 import { useActiveGrants, useGrantEditor, useRevokeEditor } from '../hooks'
 
@@ -16,6 +17,7 @@ function getDefaultExpiry() {
 }
 
 export function GrantEditorDialog({ onClose }: Props) {
+  const session = useSession()
   const [selectedVolunteerId, setSelectedVolunteerId] = useState<number | null>(null)
   const [expiresAt, setExpiresAt] = useState(getDefaultExpiry())
 
@@ -27,11 +29,16 @@ export function GrantEditorDialog({ onClose }: Props) {
   const members = volunteers.filter((v) => v.role === 'member')
 
   const volunteerById = new Map(volunteers.map((v) => [v.id, v]))
+  const grantedBy = session.status === 'authenticated' ? session.volunteerId : 0
 
   const handleGrant = () => {
-    if (!selectedVolunteerId) return
+    if (!selectedVolunteerId || grantedBy <= 0) return
     grantMutation.mutate(
-      { volunteerId: selectedVolunteerId, expiresAt: new Date(expiresAt).toISOString() },
+      {
+        volunteerId: selectedVolunteerId,
+        expiresAt: new Date(expiresAt).toISOString(),
+        grantedBy,
+      },
       {
         onSuccess: () => {
           setSelectedVolunteerId(null)
@@ -40,9 +47,33 @@ export function GrantEditorDialog({ onClose }: Props) {
     )
   }
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [onClose])
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-4"
+      >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-900">Grant Song Editor</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
 import { useMarkAsRead, useNotificationLog, useNotificationRealtime } from '../hooks'
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
+  const wrapperRef = useRef<HTMLDivElement | null>(null)
   const session = useSession()
   const volunteerId = session.status === 'authenticated' ? session.volunteerId : 0
 
@@ -13,16 +14,43 @@ export function NotificationBell() {
 
   const unreadCount = notifications.filter((n) => !n.read).length
 
+  useEffect(() => {
+    if (!open) return
+
+    const handleMouseDown = (event: MouseEvent) => {
+      if (!wrapperRef.current) return
+      if (!wrapperRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+      }
+    }
+
+    window.addEventListener('mousedown', handleMouseDown)
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('mousedown', handleMouseDown)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
   if (volunteerId === 0) return null
 
   return (
-    <div className="relative">
+    <div ref={wrapperRef} className="relative">
       <button
         onClick={() => {
           setOpen(!open)
         }}
         className="relative rounded-full p-1.5 text-slate-500 hover:bg-slate-100"
         aria-label="Notifications"
+        aria-expanded={open}
+        aria-haspopup="dialog"
       >
         🔔
         {unreadCount > 0 && (
@@ -33,7 +61,11 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div
+          role="dialog"
+          aria-label="Notifications"
+          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-xl"
+        >
           <div className="border-b border-slate-100 px-4 py-2">
             <p className="text-sm font-semibold text-slate-900">Notifications</p>
           </div>

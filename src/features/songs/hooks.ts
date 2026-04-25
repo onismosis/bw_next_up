@@ -94,8 +94,15 @@ export function useActiveGrants() {
 export function useGrantEditor() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ volunteerId, expiresAt }: { volunteerId: number; expiresAt: string }) =>
-      grantSongEditor(volunteerId, expiresAt),
+    mutationFn: ({
+      volunteerId,
+      expiresAt,
+      grantedBy,
+    }: {
+      volunteerId: number
+      expiresAt: string
+      grantedBy: number
+    }) => grantSongEditor(volunteerId, expiresAt, grantedBy),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.songs.grants() })
       void qc.invalidateQueries({ queryKey: queryKeys.volunteers.all() })

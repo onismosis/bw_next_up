@@ -17,16 +17,14 @@ export default function MemberSchedulePage() {
         <p className="text-sm text-slate-500">No upcoming assignments.</p>
       )}
       <div className="space-y-2">
-        {assignments
-          .filter((a) => a.events && a.events.date >= new Date().toISOString().slice(0, 10))
-          .map((a) => (
-            <div key={a.id} className="rounded-lg border border-slate-200 bg-white p-4">
-              <p className="font-medium text-slate-900">{a.events?.name ?? 'Unknown event'}</p>
-              <p className="text-sm text-slate-500">
-                {a.events?.date} · {a.role}
-              </p>
-            </div>
-          ))}
+        {assignments.map((a) => (
+          <div key={a.id} className="rounded-lg border border-slate-200 bg-white p-4">
+            <p className="font-medium text-slate-900">{a.events?.name ?? 'Unknown event'}</p>
+            <p className="text-sm text-slate-500">
+              {a.events?.date} · {a.role}
+            </p>
+          </div>
+        ))}
       </div>
     </div>
   )

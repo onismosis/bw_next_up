@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useVolunteers } from '@/features/members/hooks'
 import { useMyBlockouts } from '@/features/blockouts/hooks'
 import { isConflict } from '@/features/blockouts/utils'
@@ -51,9 +51,39 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
     )
   }
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+
+      if (confirmConflict) {
+        setConfirmConflict(false)
+        setPendingVolunteer(null)
+        return
+      }
+
+      onClose()
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [confirmConflict, onClose])
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-2xl rounded-xl bg-white shadow-xl flex flex-col max-h-[80vh]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-xl bg-white shadow-xl"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 className="font-semibold text-slate-900">Assign Volunteer — {event.name}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
@@ -141,8 +171,20 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
       </div>
 
       {confirmConflict && pendingVolunteer && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl space-y-4">
+        <div
+          className="fixed inset-0 z-60 flex items-center justify-center bg-black/50"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setConfirmConflict(false)
+              setPendingVolunteer(null)
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl space-y-4"
+          >
             <p className="text-sm text-slate-700">
               <strong>{pendingVolunteer.name}</strong> has a blockout on this date. Assign anyway?
             </p>

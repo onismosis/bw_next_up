@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { INSTRUMENTS, VOCAL_PARTS } from '@/constants'
@@ -30,9 +31,33 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
     mutate({ id: volunteer.id, patch: data }, { onSuccess: onClose })
   }
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [onClose])
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+      >
         <h2 className="mb-4 text-lg font-semibold text-slate-900">Edit {volunteer.name}</h2>
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">

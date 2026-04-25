@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { INSTRUMENTS, VOCAL_PARTS } from '@/constants'
 import type { Volunteer } from '../api'
 import { MemberCard } from './MemberCard'
 
@@ -47,9 +48,7 @@ export function MemberList({ volunteers }: Props) {
 
 function ByPartView({ volunteers }: Props) {
   const groups: Record<string, Volunteer[]> = {
-    Soprano: [],
-    Alto: [],
-    Tenor: [],
+    ...Object.fromEntries(VOCAL_PARTS.map((part) => [part, [] as Volunteer[]])),
     Unassigned: [],
   }
 
@@ -79,16 +78,7 @@ function ByPartView({ volunteers }: Props) {
 }
 
 function ByInstrumentView({ volunteers }: Props) {
-  const instruments = [
-    'Keyboard',
-    'Alt Keyboard',
-    'Bass',
-    'Drums',
-    'Electric',
-    'Saxophone',
-    'Violin',
-    'Unassigned',
-  ]
+  const instruments = [...INSTRUMENTS, 'Unassigned'] as const
 
   const groups: Record<string, Volunteer[]> = {}
   for (const inst of instruments) groups[inst] = []

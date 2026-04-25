@@ -1,4 +1,3 @@
-import DOMPurify from 'dompurify'
 import { useState } from 'react'
 import type { SongWithLinks } from '../api'
 
@@ -65,10 +64,9 @@ export function SongCard({ song, canEdit, onEdit, onDelete }: Props) {
             {showLyrics ? '▼ Hide Lyrics' : '▶ Show Lyrics'}
           </button>
           {showLyrics && (
-            <div
-              className="mt-2 whitespace-pre-wrap text-sm text-slate-700 leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(song.lyrics) }}
-            />
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+              {song.lyrics}
+            </p>
           )}
         </div>
       )}

@@ -93,11 +93,13 @@ export function useMyAssignments(volunteerId: number) {
   return useQuery({
     queryKey: queryKeys.assignments.byVolunteer(volunteerId),
     queryFn: async () => {
+      const today = new Date().toISOString().slice(0, 10)
       const { data, error } = await supabase
         .from('assignments')
         .select('*, events(id, date, name)')
         .eq('volunteer_id', volunteerId)
-        .order('created_at', { ascending: false })
+        .gte('events.date', today)
+        .order('date', { ascending: true, referencedTable: 'events' })
       if (error) throw error
       return data as (Tables<'assignments'> & {
         events: { id: number; date: string; name: string } | null

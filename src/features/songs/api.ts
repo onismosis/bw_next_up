@@ -97,10 +97,14 @@ export async function getActiveGrants(): Promise<SongEditorGrant[]> {
   return data
 }
 
-export async function grantSongEditor(volunteerId: number, expiresAt: string): Promise<void> {
+export async function grantSongEditor(
+  volunteerId: number,
+  expiresAt: string,
+  grantedBy: number,
+): Promise<void> {
   const { error: grantError } = await supabase.from('song_editor_grants').insert({
     volunteer_id: volunteerId,
-    granted_by: 0,
+    granted_by: grantedBy,
     expires_at: expiresAt,
   })
   if (grantError) throw grantError
