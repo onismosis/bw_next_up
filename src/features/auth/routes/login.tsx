@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import upNextLogo from '@/assets/up_next.webp'
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +23,10 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50">
       <div className="w-full max-w-sm space-y-6 rounded-xl bg-white p-8 shadow-md">
-        <h1 className="text-center text-2xl font-bold text-slate-900">BW Next Up</h1>
+        <div className="flex flex-col items-center gap-3">
+          <img src={upNextLogo} alt="BW Next Up logo" className="h-16 w-auto" />
+          <h1 className="text-center text-2xl font-bold text-slate-900">BW Next Up</h1>
+        </div>
 
         {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
