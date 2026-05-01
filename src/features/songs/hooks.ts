@@ -20,7 +20,7 @@ function sortSongs(songs: SongWithLinks[]) {
 }
 
 export function useSongs() {
-  return useQuery({ queryKey: queryKeys.songs.all(), queryFn: getSongs })
+  return useQuery({ queryKey: queryKeys.songs.all(), queryFn: getSongs, staleTime: 0 })
 }
 
 export function useCreateSong() {
@@ -32,6 +32,8 @@ export function useCreateSong() {
       qc.setQueryData<SongWithLinks[]>(queryKeys.songs.all(), (current) =>
         sortSongs([...(current ?? []).filter((entry) => entry.id !== song.id), song]),
       )
+    },
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.songs.all() })
     },
   })
@@ -53,6 +55,8 @@ export function useUpdateSong() {
       qc.setQueryData<SongWithLinks[]>(queryKeys.songs.all(), (current) =>
         sortSongs([...(current ?? []).filter((entry) => entry.id !== song.id), song]),
       )
+    },
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.songs.all() })
     },
   })
@@ -66,6 +70,8 @@ export function useDeleteSong() {
       qc.setQueryData<SongWithLinks[]>(queryKeys.songs.all(), (current) =>
         (current ?? []).filter((song) => song.id !== deletedId),
       )
+    },
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.songs.all() })
     },
   })
@@ -75,7 +81,9 @@ export function useCreateSongLink() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: createSongLink,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: queryKeys.songs.all() }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.songs.all() })
+    },
   })
 }
 
@@ -83,7 +91,9 @@ export function useDeleteSongLink() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: deleteSongLink,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: queryKeys.songs.all() }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.songs.all() })
+    },
   })
 }
 
