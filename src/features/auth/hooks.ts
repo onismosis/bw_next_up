@@ -12,6 +12,8 @@ export function useInitAuth() {
   const setSession = useAuthStore((state) => state.setSession)
 
   useEffect(() => {
+    let sessionTimer: ReturnType<typeof setTimeout> | undefined
+
     const resolveSession = async (authUser: User | null) => {
       if (!authUser) {
         setSession({ status: 'guest' })
@@ -39,11 +41,26 @@ export function useInitAuth() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      void resolveSession(session?.user ?? null)
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      clearTimeout(sessionTimer)
+      const authUser = session?.user
+      if (authUser) {
+        // Profile queries call getSession internally. Start them in a later task,
+        // after the SDK finishes dispatching this event under its auth lock.
+        sessionTimer = setTimeout(() => {
+          void resolveSession(authUser)
+        }, 0)
+      } else {
+        void resolveSession(null)
+      }
+      if (event === 'SIGNED_OUT') {
+        // Auth initializes outside RouterProvider; leave the mounted protected page on logout.
+        window.location.replace('/login')
+      }
     })
 
     return () => {
+      clearTimeout(sessionTimer)
       subscription.unsubscribe()
     }
   }, [setSession])

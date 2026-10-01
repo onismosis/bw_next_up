@@ -38,3 +38,26 @@ Assignment changes also invalidate the member schedule and scheduling tally.
 After deploying a service-worker change, existing installations must accept the
 **Update available → Reload** prompt once to activate the new worker. Subsequent
 saves should update the page without a manual refresh.
+
+## Scheduling and member profiles
+
+- **My Schedule** includes today and future events, ordered by event date. "Today"
+  uses the member's local calendar date, not the UTC date.
+- When several events share a date, click the individual event to manage its roster.
+- A volunteer can serve in multiple roles at the same event; each volunteer/role
+  combination can be assigned only once.
+- Assignment availability must load before assigning a volunteer. Failed blockout
+  lookups show **Retry availability**, rather than treating the volunteer as available.
+  Known blockouts still require an explicit **Assign anyway** confirmation.
+- Members without a vocal part can be saved with **None**, including instrumentalists.
+- **Sign out** returns to the login page rather than leaving a protected screen open.
+
+## Song editing and tally reports
+
+Overlapping song-editor grants retain access until the latest active grant expires.
+Revoking one grant does not revoke other active grants. The default grant deadline
+is the upcoming Sunday at 23:59 in the administrator's local timezone.
+
+Tally role filters apply to both displayed totals and ranking. Reports require a
+complete date range with the start on or before the end; invalid ranges show a
+validation message instead of a misleading zero-assignment report.
