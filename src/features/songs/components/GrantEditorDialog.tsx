@@ -13,7 +13,11 @@ function getDefaultExpiry() {
   const sunday = new Date(now)
   sunday.setDate(now.getDate() + daysUntilSunday)
   sunday.setHours(23, 59, 0, 0)
-  return sunday.toISOString().slice(0, 16)
+  // datetime-local expects local wall-clock fields, not an ISO UTC timestamp.
+  const date = [sunday.getFullYear(), sunday.getMonth() + 1, sunday.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-')
+  return `${date}T23:59`
 }
 
 export function GrantEditorDialog({ onClose }: Props) {

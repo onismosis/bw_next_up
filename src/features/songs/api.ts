@@ -9,6 +9,7 @@ export type SongEditorGrant = Tables<'song_editor_grants'>
 export type SongWithLinks = Song & { song_links: SongLink[] }
 type SongLinkInput = Omit<Inserts<'song_links'>, 'id' | 'song_id'>
 const SongIdSchema = z.object({ id: z.number() })
+const SongEditorExpirySchema = z.object({ expires_at: z.string() }).nullable()
 
 async function getSongById(id: number): Promise<SongWithLinks> {
   const { data, error } = await supabase
@@ -97,6 +98,27 @@ export async function getActiveGrants(): Promise<SongEditorGrant[]> {
   return data
 }
 
+async function syncSongEditorExpiry(volunteerId: number): Promise<void> {
+  // RLS reads one expiry, so it must cover every unrevoked, unexpired grant.
+  const { data: grant, error } = await supabase
+    .from('song_editor_grants')
+    .select('expires_at')
+    .eq('volunteer_id', volunteerId)
+    .is('revoked_at', null)
+    .gt('expires_at', new Date().toISOString())
+    .order('expires_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw error
+
+  const activeGrant = SongEditorExpirySchema.parse(grant)
+  const { error: updateError } = await supabase
+    .from('volunteers')
+    .update({ song_editor_granted_until: activeGrant?.expires_at ?? null })
+    .eq('id', volunteerId)
+  if (updateError) throw updateError
+}
+
 export async function grantSongEditor(
   volunteerId: number,
   expiresAt: string,
@@ -109,11 +131,7 @@ export async function grantSongEditor(
   })
   if (grantError) throw grantError
 
-  const { error: updateError } = await supabase
-    .from('volunteers')
-    .update({ song_editor_granted_until: expiresAt })
-    .eq('id', volunteerId)
-  if (updateError) throw updateError
+  await syncSongEditorExpiry(volunteerId)
 }
 
 export async function revokeSongEditor(grantId: number, volunteerId: number): Promise<void> {
@@ -123,9 +141,5 @@ export async function revokeSongEditor(grantId: number, volunteerId: number): Pr
     .eq('id', grantId)
   if (revokeError) throw revokeError
 
-  const { error: updateError } = await supabase
-    .from('volunteers')
-    .update({ song_editor_granted_until: null })
-    .eq('id', volunteerId)
-  if (updateError) throw updateError
+  await syncSongEditorExpiry(volunteerId)
 }

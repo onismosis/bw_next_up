@@ -5,6 +5,12 @@ import type { AssignmentRole } from '@/constants'
 type SortKey = 'name' | 'lead_count' | 'bgv_count' | 'instrumentalist_count' | 'total'
 type RoleFilter = AssignmentRole | 'all'
 
+const ROLE_COUNT_KEYS = {
+  Lead: 'lead_count',
+  BGV: 'bgv_count',
+  Instrumentalist: 'instrumentalist_count',
+} as const
+
 interface Props {
   rows: TallyRow[]
 }
@@ -22,7 +28,10 @@ export function TallyTable({ rows }: Props) {
     }
   }
 
-  const sorted = [...rows].sort((a, b) => {
+  const filteredRows = rows.map((row) =>
+    roleFilter === 'all' ? row : { ...row, total: row[ROLE_COUNT_KEYS[roleFilter]] },
+  )
+  const sorted = filteredRows.sort((a, b) => {
     const av = a[sortKey]
     const bv = b[sortKey]
     if (typeof av === 'string' && typeof bv === 'string') {
@@ -57,6 +66,14 @@ export function TallyTable({ rows }: Props) {
             key={f.value}
             onClick={() => {
               setRoleFilter(f.value)
+              if (
+                f.value !== 'all' &&
+                sortKey !== 'name' &&
+                sortKey !== 'total' &&
+                sortKey !== ROLE_COUNT_KEYS[f.value]
+              ) {
+                setSortKey('total')
+              }
             }}
             className={`rounded-full px-3 py-1 text-xs font-medium ${
               roleFilter === f.value
