@@ -3,6 +3,25 @@ import type { Tables, Inserts } from '@/lib/supabase'
 
 export type Event = Tables<'events'>
 export type Assignment = Tables<'assignments'>
+export type AssignmentStatus = Assignment['status']
+
+export async function respondToAssignment(
+  id: number,
+  status: AssignmentStatus,
+  reason?: string,
+): Promise<Assignment> {
+  const { data, error } = await supabase
+    .from('assignments')
+    .update({
+      status,
+      response_reason: status === 'declined' ? (reason ?? null) : null,
+    })
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
 
 export async function getEvents(): Promise<Event[]> {
   const { data, error } = await supabase.from('events').select('*').order('date')

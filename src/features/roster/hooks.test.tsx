@@ -6,7 +6,7 @@ import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useMyAssignments } from './hooks'
+import { useMyAssignments, useRespondToAssignment } from './hooks'
 
 vi.mock('@/lib/env', () => ({
   env: {
@@ -92,5 +92,44 @@ describe('member schedule query', () => {
       expect(result.current.isError).toBe(true)
     })
     expect(result.current.error).toMatchObject({ message: 'Schedule unavailable' })
+  })
+})
+
+describe('assignment RSVP mutation', () => {
+  it('patches the status and clears the reason when accepting', async () => {
+    let patchUrl: URL | undefined
+    let patchBody: unknown
+    server.use(
+      http.patch('https://supabase.test/rest/v1/assignments', async ({ request }) => {
+        patchUrl = new URL(request.url)
+        patchBody = await request.json()
+        return HttpResponse.json([])
+      }),
+    )
+
+    const { result } = renderHook(() => useRespondToAssignment(3), { wrapper })
+    await result.current.mutateAsync({ id: 11, status: 'accepted' })
+
+    expect(patchUrl?.searchParams.get('id')).toBe('eq.11')
+    expect(patchBody).toEqual({ status: 'accepted', response_reason: null })
+  })
+
+  it('persists the decline reason when declining', async () => {
+    let patchBody: unknown
+    server.use(
+      http.patch('https://supabase.test/rest/v1/assignments', async ({ request }) => {
+        patchBody = await request.json()
+        return HttpResponse.json([])
+      }),
+    )
+
+    const { result } = renderHook(() => useRespondToAssignment(3), { wrapper })
+    queryClient.setQueryData(['assignments', 'volunteer', 7], [])
+    await result.current.mutateAsync({ id: 11, status: 'declined', reason: 'Away that weekend' })
+
+    expect(patchBody).toEqual({ status: 'declined', response_reason: 'Away that weekend' })
+    await waitFor(() => {
+      expect(queryClient.getQueryState(['assignments', 'volunteer', 7])?.isInvalidated).toBe(true)
+    })
   })
 })

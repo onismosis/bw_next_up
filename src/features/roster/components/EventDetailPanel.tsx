@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Event } from '../api'
 import { useAssignments, useAssignmentRealtime, useDeleteAssignment } from '../hooks'
+import { AssignmentStatusBadge } from './AssignmentStatusBadge'
 import { AssignDialog } from './AssignDialog'
 
 interface Props {
@@ -63,19 +64,25 @@ export function EventDetailPanel({ event, onClose }: Props) {
               <div>
                 <p className="text-sm font-medium text-slate-900">{a.volunteers.name}</p>
                 <p className="text-xs text-slate-500">{a.role}</p>
+                {a.status === 'declined' && a.response_reason && (
+                  <p className="mt-0.5 text-xs italic text-red-500">“{a.response_reason}”</p>
+                )}
               </div>
-              <button
-                onClick={() => {
-                  if (!window.confirm(`Remove ${a.volunteers.name} from ${event.name}?`)) {
-                    return
-                  }
-                  deleteAssignment.mutate(a.id)
-                }}
-                disabled={deleteAssignment.isPending}
-                className="text-xs text-red-400 hover:text-red-600 disabled:opacity-40"
-              >
-                Remove
-              </button>
+              <div className="flex items-center gap-2">
+                <AssignmentStatusBadge status={a.status} />
+                <button
+                  onClick={() => {
+                    if (!window.confirm(`Remove ${a.volunteers.name} from ${event.name}?`)) {
+                      return
+                    }
+                    deleteAssignment.mutate(a.id)
+                  }}
+                  disabled={deleteAssignment.isPending}
+                  className="text-xs text-red-400 hover:text-red-600 disabled:opacity-40"
+                >
+                  Remove
+                </button>
+              </div>
             </div>
           ))}
         </div>

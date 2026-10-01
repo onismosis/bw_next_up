@@ -57,6 +57,8 @@ const assignment: AssignmentWithVolunteer = {
   event_id: event.id,
   volunteer_id: 7,
   role: 'BGV',
+  status: 'pending',
+  response_reason: null,
   created_at: '2026-09-30T00:00:00Z',
   volunteers: { name: 'Alex', vocal_part: 'Alto', instruments: ['Keyboard'] },
 }
@@ -252,5 +254,32 @@ describe('roster assignment flow', () => {
     expect(screen.queryByRole('button', { name: 'Assign' })).toBeNull()
     expect(screen.getByText('Checking availability...')).toBeTruthy()
     expect(createAssignment).not.toHaveBeenCalled()
+  })
+
+  it('shows new assignments as pending acknowledgment', async () => {
+    renderRoster([assignment])
+
+    expect(await screen.findByText('Alex')).toBeTruthy()
+    expect(screen.getByText('Pending')).toBeTruthy()
+  })
+
+  it('shows the decline reason alongside a declined assignment', async () => {
+    renderRoster([
+      {
+        ...assignment,
+        status: 'declined',
+        response_reason: 'Family trip that weekend',
+      },
+    ])
+
+    expect(await screen.findByText('Declined')).toBeTruthy()
+    expect(screen.getByText('“Family trip that weekend”')).toBeTruthy()
+  })
+
+  it('shows accepted assignments without a decline reason', async () => {
+    renderRoster([{ ...assignment, status: 'accepted' }])
+
+    expect(await screen.findByText('Accepted')).toBeTruthy()
+    expect(screen.queryByText('Pending')).toBeNull()
   })
 })
