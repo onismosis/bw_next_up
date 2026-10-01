@@ -8,7 +8,9 @@ import {
   deleteAssignment,
   getAssignmentsWithVolunteers,
   getEvents,
+  respondToAssignment,
 } from './api'
+import type { AssignmentStatus } from './api'
 
 async function invalidateAssignmentViews(queryClient: QueryClient, eventId: number) {
   await Promise.all([
@@ -59,6 +61,22 @@ export function useDeleteAssignment(eventId: number) {
   })
 }
 
+export function useRespondToAssignment(eventId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      status,
+      reason,
+    }: {
+      id: number
+      status: AssignmentStatus
+      reason?: string
+    }) => respondToAssignment(id, status, reason),
+    onSuccess: () => invalidateAssignmentViews(queryClient, eventId),
+  })
+}
+
 export function useAssignmentRealtime(eventId: number) {
   const queryClient = useQueryClient()
 
@@ -87,6 +105,10 @@ export function useAssignmentRealtime(eventId: number) {
   }, [eventId, queryClient])
 }
 
+export type MyAssignment = Tables<'assignments'> & {
+  events: { id: number; date: string; name: string } | null
+}
+
 export function useMyAssignments(volunteerId: number) {
   return useQuery({
     queryKey: queryKeys.assignments.byVolunteer(volunteerId),
@@ -100,9 +122,7 @@ export function useMyAssignments(volunteerId: number) {
         .gte('events.date', today)
         .order('events(date)', { ascending: true })
       if (error) throw error
-      return data as (Tables<'assignments'> & {
-        events: { id: number; date: string; name: string } | null
-      })[]
+      return data as MyAssignment[]
     },
     enabled: volunteerId > 0,
   })

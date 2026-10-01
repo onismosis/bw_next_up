@@ -74,6 +74,8 @@ export interface Database {
           event_id: number
           volunteer_id: number
           role: 'Lead' | 'BGV' | 'Instrumentalist'
+          status: 'pending' | 'accepted' | 'declined'
+          response_reason: string | null
           created_at: string
         }
         Insert: {
@@ -81,6 +83,8 @@ export interface Database {
           event_id: number
           volunteer_id: number
           role: 'Lead' | 'BGV' | 'Instrumentalist'
+          status?: 'pending' | 'accepted' | 'declined'
+          response_reason?: string | null
           created_at?: string
         }
         Update: {
@@ -88,6 +92,8 @@ export interface Database {
           event_id?: number
           volunteer_id?: number
           role?: 'Lead' | 'BGV' | 'Instrumentalist'
+          status?: 'pending' | 'accepted' | 'declined'
+          response_reason?: string | null
           created_at?: string
         }
       }

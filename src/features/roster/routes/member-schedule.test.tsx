@@ -1,0 +1,167 @@
+/* @vitest-environment jsdom */
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { queryKeys } from '@/lib/queryKeys'
+import type { AssignmentStatus, Event } from '../api'
+import { useRespondToAssignment } from '../hooks'
+import MemberSchedulePage from './member-schedule'
+
+vi.mock('../api', () => ({
+  respondToAssignment: vi.fn(),
+}))
+
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    channel: () => ({
+      on: () => ({ subscribe: () => ({}) }),
+    }),
+    removeChannel: vi.fn(),
+  },
+}))
+
+vi.mock('@/features/auth/hooks', () => ({
+  useSession: () => ({
+    status: 'authenticated',
+    volunteerId: 7,
+    role: 'member',
+    name: 'Alex',
+    grantedUntil: null,
+  }),
+}))
+
+vi.mock('../hooks', async () => {
+  const original = await import('../hooks')
+  return {
+    ...original,
+    useRespondToAssignment: vi.fn(),
+  }
+})
+const respondMutation = vi.mocked(useRespondToAssignment)
+
+const event: Event = {
+  id: 3,
+  name: 'Sunday Worship',
+  date: '2026-10-04',
+  created_at: '2026-09-30T00:00:00Z',
+}
+
+function makeAssignment(
+  overrides: Partial<{ status: AssignmentStatus; response_reason: string | null }> = {},
+) {
+  return {
+    id: 11,
+    event_id: event.id,
+    volunteer_id: 7,
+    role: 'BGV' as const,
+    status: 'pending' as AssignmentStatus,
+    response_reason: null,
+    created_at: '2026-09-30T00:00:00Z',
+    events: { id: event.id, date: event.date, name: event.name },
+    ...overrides,
+  }
+}
+
+let queryClient: QueryClient
+
+function renderPage(assignments = [makeAssignment()]) {
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+  queryClient.setQueryData(queryKeys.assignments.byVolunteer(7), assignments)
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemberSchedulePage />
+    </QueryClientProvider>,
+  )
+}
+
+function fakeMutation(mutate: ReturnType<typeof vi.fn>) {
+  return {
+    mutate,
+    mutateAsync: vi.fn(),
+    isPending: false,
+  } as unknown as ReturnType<typeof useRespondToAssignment>
+}
+
+describe('member schedule RSVP', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    respondMutation.mockReturnValue(fakeMutation(vi.fn()))
+  })
+
+  afterEach(() => {
+    cleanup()
+    queryClient.clear()
+  })
+
+  it('offers an acknowledgment choice while the assignment is pending', async () => {
+    renderPage()
+
+    expect(await screen.findByText('Sunday Worship')).toBeTruthy()
+    expect(screen.getByText('Pending')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Accepted' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
+  })
+
+  it('marks the assignment as accepted', async () => {
+    const mutate = vi.fn()
+    respondMutation.mockReturnValue(fakeMutation(mutate))
+    renderPage()
+
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Accepted' }))
+
+    expect(mutate).toHaveBeenCalledWith(
+      { id: 11, status: 'accepted', reason: undefined },
+      expect.anything(),
+    )
+  })
+
+  it('sends a decline with the entered reason', async () => {
+    const mutate = vi.fn()
+    respondMutation.mockReturnValue(fakeMutation(mutate))
+    renderPage()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    await user.type(screen.getByLabelText('Reason for declining'), 'Away for a wedding')
+    await user.click(screen.getByRole('button', { name: 'Send decline' }))
+
+    expect(mutate).toHaveBeenCalledWith(
+      { id: 11, status: 'declined', reason: 'Away for a wedding' },
+      expect.anything(),
+    )
+  })
+
+  it('allows declining without a reason', async () => {
+    const mutate = vi.fn()
+    respondMutation.mockReturnValue(fakeMutation(mutate))
+    renderPage()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    await user.click(screen.getByRole('button', { name: 'Send decline' }))
+
+    expect(mutate).toHaveBeenCalledWith(
+      { id: 11, status: 'declined', reason: undefined },
+      expect.anything(),
+    )
+  })
+
+  it('hides the choice once a response has been recorded', async () => {
+    renderPage([makeAssignment({ status: 'accepted' })])
+
+    expect(await screen.findByText('Accepted')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull()
+  })
+
+  it('shows the recorded decline reason', async () => {
+    renderPage([makeAssignment({ status: 'declined', response_reason: 'Family trip' })])
+
+    expect(await screen.findByText('Declined')).toBeTruthy()
+    expect(screen.getByText('“Family trip”')).toBeTruthy()
+  })
+})

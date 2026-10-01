@@ -5,6 +5,10 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Vitest picks up co-located unit tests; Playwright owns e2e/*.spec.ts.
+  test: {
+    exclude: ['node_modules/**', 'e2e/**'],
+  },
   plugins: [
     react(),
     tailwindcss(),
