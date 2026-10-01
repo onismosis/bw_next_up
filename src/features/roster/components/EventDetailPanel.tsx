@@ -30,8 +30,8 @@ export function EventDetailPanel({ event, onClose }: Props) {
   }, [assigning, onClose])
 
   return (
-    <div className="fixed inset-0 z-40 flex" onClick={onClose}>
-      <div className="flex-1 bg-black/30" />
+    <div className="fixed inset-0 z-40 flex">
+      <div className="flex-1 bg-black/30" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"

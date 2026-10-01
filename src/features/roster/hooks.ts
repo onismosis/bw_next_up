@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/queryKeys'
 import { supabase, type Tables } from '@/lib/supabase'
 import {
@@ -9,6 +9,14 @@ import {
   getAssignmentsWithVolunteers,
   getEvents,
 } from './api'
+
+async function invalidateAssignmentViews(queryClient: QueryClient, eventId: number) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.assignments.byEvent(eventId) }),
+    queryClient.invalidateQueries({ queryKey: ['assignments', 'volunteer'] }),
+    queryClient.invalidateQueries({ queryKey: ['tally'] }),
+  ])
+}
 
 export function useEvents() {
   return useQuery({
@@ -39,11 +47,7 @@ export function useCreateAssignment() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createAssignment,
-    onSuccess: (_, variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.assignments.byEvent(variables.event_id),
-      })
-    },
+    onSuccess: (_, variables) => invalidateAssignmentViews(queryClient, variables.event_id),
   })
 }
 
@@ -51,11 +55,7 @@ export function useDeleteAssignment(eventId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: deleteAssignment,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.assignments.byEvent(eventId),
-      })
-    },
+    onSuccess: () => invalidateAssignmentViews(queryClient, eventId),
   })
 }
 
@@ -76,9 +76,7 @@ export function useAssignmentRealtime(eventId: number) {
           filter: `event_id=eq.${String(eventId)}`,
         },
         () => {
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.assignments.byEvent(eventId),
-          })
+          void invalidateAssignmentViews(queryClient, eventId)
         },
       )
       .subscribe()
@@ -93,13 +91,14 @@ export function useMyAssignments(volunteerId: number) {
   return useQuery({
     queryKey: queryKeys.assignments.byVolunteer(volunteerId),
     queryFn: async () => {
-      const today = new Date().toISOString().slice(0, 10)
+      const now = new Date()
+      const today = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
       const { data, error } = await supabase
         .from('assignments')
-        .select('*, events(id, date, name)')
+        .select('*, events!inner(id, date, name)')
         .eq('volunteer_id', volunteerId)
         .gte('events.date', today)
-        .order('date', { ascending: true, referencedTable: 'events' })
+        .order('events(date)', { ascending: true })
       if (error) throw error
       return data as (Tables<'assignments'> & {
         events: { id: number; date: string; name: string } | null

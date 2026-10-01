@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { DateRangePicker } from '../components/DateRangePicker'
 import { TallyTable } from '../components/TallyTable'
 import { useTally } from '../hooks'
+import { getDateRangeError } from '../dateRange'
 
 function getMonthBounds() {
   const now = new Date()
@@ -16,6 +17,7 @@ export default function AdminTallyPage() {
   const [startDate, setStartDate] = useState(defaults.start)
   const [endDate, setEndDate] = useState(defaults.end)
 
+  const rangeError = getDateRangeError(startDate, endDate)
   const { data: rows = [], isLoading, error } = useTally(startDate, endDate)
 
   return (
@@ -31,9 +33,14 @@ export default function AdminTallyPage() {
         }}
       />
 
-      {isLoading && <p className="text-slate-500">Loading…</p>}
-      {error && <p className="text-red-600">Failed to load tally.</p>}
-      {!isLoading && <TallyTable rows={rows} />}
+      {rangeError && (
+        <p role="alert" className="text-red-600">
+          {rangeError}
+        </p>
+      )}
+      {!rangeError && isLoading && <p className="text-slate-500">Loading…</p>}
+      {!rangeError && error && <p className="text-red-600">Failed to load tally.</p>}
+      {!rangeError && !isLoading && <TallyTable rows={rows} />}
     </div>
   )
 }

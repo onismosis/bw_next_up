@@ -90,12 +90,17 @@ export function CalendarView() {
             >
               <span className="text-sm text-slate-700">{day}</span>
               {dayEvents.map((e) => (
-                <div
+                <button
+                  type="button"
                   key={e.id}
-                  className="mt-1 rounded bg-blue-100 px-1 py-0.5 text-xs text-blue-700 truncate"
+                  className="mt-1 block w-full rounded bg-blue-100 px-1 py-0.5 text-left text-xs text-blue-700 truncate"
+                  onClick={(clickEvent) => {
+                    clickEvent.stopPropagation()
+                    setSelectedEvent(e)
+                  }}
                 >
                   {e.name}
-                </div>
+                </button>
               ))}
             </div>
           )
