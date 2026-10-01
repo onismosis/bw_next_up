@@ -27,7 +27,9 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
   const { data: volunteers = [] } = useVolunteers()
   const createAssignment = useCreateAssignment()
 
-  const assignedIds = new Set(existingAssignments.map((a) => a.volunteer_id))
+  const assignedIds = new Set(
+    existingAssignments.filter((a) => a.role === selectedRole).map((a) => a.volunteer_id),
+  )
 
   const filtered = volunteers.filter((v) => {
     if (partFilter && v.vocal_part !== partFilter) return false
@@ -226,7 +228,7 @@ function VolunteerRow({
   alreadyAssigned: boolean
   onAssign: (hasConflict: boolean) => void
 }) {
-  const { data: blockouts = [] } = useMyBlockouts(volunteer.id)
+  const { data: blockouts = [], isPending, isError, refetch } = useMyBlockouts(volunteer.id)
   const conflict = isConflict(blockouts, eventDate)
 
   return (
@@ -243,6 +245,20 @@ function VolunteerRow({
       <td className="px-4 py-2 text-right">
         {alreadyAssigned ? (
           <span className="text-xs text-slate-400">Assigned</span>
+        ) : isPending ? (
+          <span className="text-xs text-slate-500">Checking availability...</span>
+        ) : isError ? (
+          <div className="text-xs text-red-600">
+            <p>Availability unavailable</p>
+            <button
+              onClick={() => {
+                void refetch()
+              }}
+              className="underline"
+            >
+              Retry availability
+            </button>
+          </div>
         ) : (
           <button
             onClick={() => {

@@ -28,7 +28,12 @@ vi.mock('@/lib/supabase', () => ({
 }))
 
 const { availability } = vi.hoisted(() => ({
-  availability: { blockouts: [] as Blockout[] },
+  availability: {
+    blockouts: [] as Blockout[],
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  },
 }))
 
 vi.mock('@/features/members/hooks', () => ({
@@ -38,7 +43,7 @@ vi.mock('@/features/members/hooks', () => ({
 }))
 
 vi.mock('@/features/blockouts/hooks', () => ({
-  useMyBlockouts: () => ({ data: availability.blockouts }),
+  useMyBlockouts: () => ({ data: availability.blockouts, ...availability }),
 }))
 
 const event: Event = {
@@ -88,6 +93,8 @@ describe('roster assignment flow', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     availability.blockouts = []
+    availability.isPending = false
+    availability.isError = false
     vi.mocked(getAssignmentsWithVolunteers).mockResolvedValue([])
   })
 
@@ -188,5 +195,62 @@ describe('roster assignment flow', () => {
     expect(
       queryClient.getQueryState(queryKeys.tally('2026-10-01', '2026-10-31'))?.isInvalidated,
     ).toBe(true)
+  })
+
+  it('allows an existing singer to also serve as an instrumentalist without duplicating a role', async () => {
+    const user = userEvent.setup()
+    vi.mocked(createAssignment).mockResolvedValue({
+      ...assignment,
+      id: 12,
+      role: 'Instrumentalist',
+    })
+    vi.mocked(getAssignmentsWithVolunteers).mockResolvedValue([
+      assignment,
+      { ...assignment, id: 12, role: 'Instrumentalist' },
+    ])
+    renderRoster([assignment])
+
+    await user.click(screen.getByRole('button', { name: '+ Assign Volunteer' }))
+    expect(screen.queryByRole('button', { name: 'Assign' })).toBeNull()
+    expect(screen.getByText('Assigned')).toBeTruthy()
+
+    await user.click(screen.getByRole('radio', { name: 'Instrumentalist' }))
+    await user.click(screen.getByRole('button', { name: 'Assign' }))
+
+    expect(createAssignment).toHaveBeenCalledWith(
+      { event_id: event.id, volunteer_id: 7, role: 'Instrumentalist' },
+      expect.anything(),
+    )
+    await waitFor(() => {
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    })
+    expect(screen.getByText('BGV')).toBeTruthy()
+    expect(screen.getByText('Instrumentalist')).toBeTruthy()
+  })
+
+  it('does not treat a failed availability lookup as permission to assign', async () => {
+    const user = userEvent.setup()
+    availability.isError = true
+    renderRoster()
+
+    await user.click(screen.getByRole('button', { name: '+ Assign Volunteer' }))
+
+    expect(screen.queryByRole('button', { name: 'Assign' })).toBeNull()
+    expect(screen.getByText('Availability unavailable')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Retry availability' }))
+    expect(availability.refetch).toHaveBeenCalledOnce()
+    expect(createAssignment).not.toHaveBeenCalled()
+  })
+
+  it('waits for availability before offering an assignment', async () => {
+    const user = userEvent.setup()
+    availability.isPending = true
+    renderRoster()
+
+    await user.click(screen.getByRole('button', { name: '+ Assign Volunteer' }))
+
+    expect(screen.queryByRole('button', { name: 'Assign' })).toBeNull()
+    expect(screen.getByText('Checking availability...')).toBeTruthy()
+    expect(createAssignment).not.toHaveBeenCalled()
   })
 })

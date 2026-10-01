@@ -91,13 +91,14 @@ export function useMyAssignments(volunteerId: number) {
   return useQuery({
     queryKey: queryKeys.assignments.byVolunteer(volunteerId),
     queryFn: async () => {
-      const today = new Date().toISOString().slice(0, 10)
+      const now = new Date()
+      const today = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
       const { data, error } = await supabase
         .from('assignments')
-        .select('*, events(id, date, name)')
+        .select('*, events!inner(id, date, name)')
         .eq('volunteer_id', volunteerId)
         .gte('events.date', today)
-        .order('date', { ascending: true, referencedTable: 'events' })
+        .order('events(date)', { ascending: true })
       if (error) throw error
       return data as (Tables<'assignments'> & {
         events: { id: number; date: string; name: string } | null
