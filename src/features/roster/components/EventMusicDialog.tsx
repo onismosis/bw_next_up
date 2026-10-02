@@ -27,6 +27,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
   const [newPlaylistName, setNewPlaylistName] = useState('')
   const [songQuery, setSongQuery] = useState('')
   const [playlistQuery, setPlaylistQuery] = useState('')
+  const [expandedPlaylistId, setExpandedPlaylistId] = useState<number | null>(null)
 
   const { data: songs = [] } = useSongs()
   const { data: playlists = [] } = usePlaylists()
@@ -215,31 +216,77 @@ export function EventMusicDialog({ event, onClose }: Props) {
             <div className="space-y-2">
               {eventPlaylists.map((entry) => {
                 const playlist = playlists.find((p) => p.id === entry.playlist_id)
-                const songCount = playlist?.playlist_songs.length
+                const playlistSongs = playlist?.playlist_songs ?? []
+                const expanded = expandedPlaylistId === entry.playlist_id
+                const name = entry.playlists?.name ?? playlist?.name ?? 'Unknown playlist'
                 return (
                   <div
                     key={entry.playlist_id}
-                    className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                    className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
                   >
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        {entry.playlists?.name ?? playlist?.name ?? 'Unknown playlist'}
-                      </p>
-                      {songCount !== undefined && (
-                        <p className="text-xs text-slate-500">
-                          {songCount} {songCount === 1 ? 'song' : 'songs'}
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpandedPlaylistId(expanded ? null : entry.playlist_id)
+                        }}
+                        aria-expanded={expanded}
+                        aria-label={`${expanded ? 'Collapse' : 'Expand'} ${name}`}
+                        className="text-left"
+                      >
+                        <p className="text-sm font-medium text-slate-900">
+                          {expanded ? '▾ ' : '▸ '}
+                          {name}
                         </p>
-                      )}
+                        <p className="text-xs text-slate-500">
+                          {playlistSongs.length} {playlistSongs.length === 1 ? 'song' : 'songs'}
+                        </p>
+                      </button>
+                      <button
+                        onClick={() => {
+                          removePlaylist.mutate(entry.playlist_id)
+                        }}
+                        disabled={removePlaylist.isPending}
+                        className="rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
+                      >
+                        Remove
+                      </button>
                     </div>
-                    <button
-                      onClick={() => {
-                        removePlaylist.mutate(entry.playlist_id)
-                      }}
-                      disabled={removePlaylist.isPending}
-                      className="rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
+
+                    {expanded && (
+                      <div className="mt-2 space-y-1 border-t border-slate-200 pt-2">
+                        {playlistSongs.length === 0 && (
+                          <p className="px-2 text-xs text-slate-500">No songs in this playlist.</p>
+                        )}
+                        {playlistSongs.map((entrySong) => {
+                          const song = songs.find((s) => s.id === entrySong.song_id)
+                          const primaryLink = song?.song_links[0]
+                          const title = entrySong.songs?.title ?? song?.title ?? 'Unknown song'
+                          const artist = entrySong.songs?.artist ?? song?.artist
+                          const label = (
+                            <span className="text-sm text-slate-700">
+                              {title}
+                              {artist ? <span className="text-slate-400"> · {artist}</span> : null}
+                            </span>
+                          )
+                          return primaryLink ? (
+                            <a
+                              key={entrySong.song_id}
+                              href={primaryLink.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block rounded px-2 py-1 hover:bg-white"
+                            >
+                              {label}
+                            </a>
+                          ) : (
+                            <div key={entrySong.song_id} className="px-2 py-1">
+                              {label}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
                 )
               })}

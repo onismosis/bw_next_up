@@ -208,6 +208,47 @@ describe('EventMusicDialog', () => {
     })
   })
 
+  it('expands an attached playlist and links its songs', async () => {
+    vi.mocked(getEventPlaylists).mockResolvedValue([
+      { playlist_id: 10, playlists: { id: 10, name: 'Sunday Set', created_at: 'x' } },
+    ])
+    const linkedSongs: SongWithLinks[] = [
+      {
+        id: 2,
+        title: 'Blessed Be',
+        artist: null,
+        lyrics: null,
+        created_at: '2026-01-01T00:00:00Z',
+        song_links: [{ id: 9, song_id: 2, type: 'YouTube', url: 'https://youtu.be/xyz' }],
+      },
+    ]
+    vi.mocked(getSongs).mockResolvedValue(linkedSongs)
+    const user = userEvent.setup()
+    renderDialog()
+    queryClient.setQueryData(queryKeys.playlists.all(), [
+      {
+        id: 10,
+        name: 'Sunday Set',
+        created_at: '2026-01-01T00:00:00Z',
+        playlist_songs: [
+          {
+            id: 5,
+            playlist_id: 10,
+            song_id: 2,
+            songs: { id: 2, title: 'Blessed Be', artist: null },
+          },
+        ],
+      },
+    ])
+    queryClient.setQueryData(queryKeys.songs.all(), linkedSongs)
+
+    await user.click(screen.getByRole('tab', { name: 'Playlists' }))
+    await user.click(await screen.findByRole('button', { name: 'Expand Sunday Set' }))
+
+    const link = await screen.findByRole('link', { name: 'Blessed Be' })
+    expect(link.getAttribute('href')).toBe('https://youtu.be/xyz')
+  })
+
   it('creates a new playlist with the default name and attaches it', async () => {
     const user = userEvent.setup()
     renderDialog()
