@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
@@ -89,10 +89,8 @@ describe('song saves with live queries', () => {
       expect(queryClient.isFetching()).toBe(0)
     })
     await user.click(screen.getByRole('button', { name: '+ Add Song' }))
-    const fields = within(screen.getByRole('dialog')).getAllByRole('textbox')
-    const title = fields[0]
-    const artist = fields[1]
-    if (!title || !artist) throw new Error('Song form fields are missing')
+    const title = screen.getByLabelText('Title *')
+    const artist = screen.getByLabelText('Artist')
     await user.type(title, song.title)
     await user.type(artist, song.artist ?? '')
     await user.click(screen.getByRole('button', { name: 'Save' }))

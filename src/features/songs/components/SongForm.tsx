@@ -29,7 +29,9 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
       title: existing?.title ?? '',
       artist: existing?.artist ?? '',
       lyrics: existing?.lyrics ?? '',
-      links: existing?.song_links.map((l) => ({ type: l.type, url: l.url })) ?? [],
+      links: existing?.song_links.map((l) => ({ type: l.type, url: l.url })) ?? [
+        { type: 'YouTube', url: '' },
+      ],
     },
   })
 
@@ -79,6 +81,10 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
     }
   }, [onClose])
 
+  const submit = (data: SongFormValues) => {
+    onSubmit({ ...data, links: data.links.filter((link) => link.url.trim() !== '') })
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
@@ -97,43 +103,14 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
           {existing ? 'Edit Song' : 'Add Song'}
         </h2>
 
-        <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Title *</label>
-            <input
-              type="text"
-              {...register('title')}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
-            />
-            {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Artist</label>
-            <input
-              type="text"
-              {...register('artist')}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Lyrics</label>
-            <textarea
-              {...register('lyrics')}
-              rows={6}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm font-mono"
-            />
-            {errors.lyrics && <p className="mt-1 text-xs text-red-600">{errors.lyrics.message}</p>}
-          </div>
-
+        <form onSubmit={(e) => void handleSubmit(submit)(e)} className="space-y-4">
           <div>
             <div className="mb-2 flex items-center justify-between">
               <label className="text-sm font-medium text-slate-700">Links</label>
               <button
                 type="button"
                 onClick={() => {
-                  append({ type: 'Other', url: '' })
+                  append({ type: 'YouTube', url: '' })
                 }}
                 className="text-xs text-blue-600 hover:text-blue-700"
               >
@@ -147,6 +124,12 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
                 const urlPath = `links.${String(index)}.url` as `links.${number}.url`
                 return (
                   <div key={field.id} className="flex gap-2">
+                    <input
+                      type="url"
+                      {...register(urlPath)}
+                      placeholder="https://..."
+                      className="flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+                    />
                     <select
                       {...register(typePath)}
                       className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
@@ -157,12 +140,6 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
                         </option>
                       ))}
                     </select>
-                    <input
-                      type="url"
-                      {...register(urlPath)}
-                      placeholder="https://..."
-                      className="flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
-                    />
                     <button
                       type="button"
                       onClick={() => {
@@ -177,6 +154,44 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
               })}
             </div>
             {errors.links && <p className="mt-1 text-xs text-red-600">{errors.links.message}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="song-title" className="mb-1 block text-sm font-medium text-slate-700">
+              Title *
+            </label>
+            <input
+              id="song-title"
+              type="text"
+              {...register('title')}
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+            />
+            {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="song-artist" className="mb-1 block text-sm font-medium text-slate-700">
+              Artist
+            </label>
+            <input
+              id="song-artist"
+              type="text"
+              {...register('artist')}
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="song-lyrics" className="mb-1 block text-sm font-medium text-slate-700">
+              Lyrics
+            </label>
+            <textarea
+              id="song-lyrics"
+              {...register('lyrics')}
+              rows={6}
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm font-mono"
+            />
+            {errors.lyrics && <p className="mt-1 text-xs text-red-600">{errors.lyrics.message}</p>}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
