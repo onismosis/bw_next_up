@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { getSpotifyThumbnail, isSpotifyUrl } from './spotify'
+import { getSpotifyInfo, getSpotifyThumbnail, isSpotifyUrl } from './spotify'
 
 const server = setupServer(
   http.get('https://open.spotify.com/oembed', ({ request }) => {
@@ -9,7 +9,10 @@ const server = setupServer(
     if (target === 'https://open.spotify.com/track/missing') {
       return new HttpResponse(null, { status: 404 })
     }
-    return HttpResponse.json({ thumbnail_url: 'https://i.scdn.co/image/abc123' })
+    return HttpResponse.json({
+      title: 'Free Indeed',
+      thumbnail_url: 'https://i.scdn.co/image/abc123',
+    })
   }),
 )
 
@@ -58,6 +61,24 @@ describe('getSpotifyThumbnail', () => {
 
   it('throws when the oEmbed request fails', async () => {
     await expect(getSpotifyThumbnail('https://open.spotify.com/track/missing')).rejects.toThrow(
+      'Spotify oEmbed request failed',
+    )
+  })
+})
+
+describe('getSpotifyInfo', () => {
+  it('returns the title and a null author from the oEmbed response', async () => {
+    await expect(
+      getSpotifyInfo('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'),
+    ).resolves.toEqual({ title: 'Free Indeed', author: null })
+  })
+
+  it('returns null without fetching for non-Spotify URLs', async () => {
+    await expect(getSpotifyInfo('https://example.com/track/abc123')).resolves.toBeNull()
+  })
+
+  it('throws when the resource is unavailable', async () => {
+    await expect(getSpotifyInfo('https://open.spotify.com/track/missing')).rejects.toThrow(
       'Spotify oEmbed request failed',
     )
   })

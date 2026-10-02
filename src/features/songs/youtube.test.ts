@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { getYouTubeThumbnailCandidates, getYouTubeVideoId } from './youtube'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getYouTubeInfo, getYouTubeThumbnailCandidates, getYouTubeVideoId } from './youtube'
 
 describe('getYouTubeVideoId', () => {
   it.each([
@@ -32,5 +32,49 @@ describe('getYouTubeThumbnailCandidates', () => {
       'https://img.youtube.com/vi/abc123/maxresdefault.jpg',
       'https://img.youtube.com/vi/abc123/hqdefault.jpg',
     ])
+  })
+})
+
+describe('getYouTubeInfo', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('returns the title and channel name from the oEmbed response', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ title: 'Free Indeed', author_name: 'Timothy Reddick' }),
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getYouTubeInfo('https://www.youtube.com/watch?v=abc123')).resolves.toEqual({
+      title: 'Free Indeed',
+      author: 'Timothy Reddick',
+    })
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Dabc123&format=json',
+      { signal: undefined },
+    )
+  })
+
+  it('returns null without fetching for non-YouTube URLs', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getYouTubeInfo('https://open.spotify.com/track/abc123')).resolves.toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('throws when the video is unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: false, json: () => Promise.resolve({}) })),
+    )
+
+    await expect(getYouTubeInfo('https://youtu.be/abc123')).rejects.toThrow(
+      'YouTube oEmbed request failed',
+    )
   })
 })
