@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SongForm } from './SongForm'
 
@@ -13,6 +13,17 @@ describe('SongForm link metadata autofill', () => {
     cleanup()
     vi.useRealTimers()
     vi.unstubAllGlobals()
+  })
+
+  it('defaults the source to YouTube and shows the URL field first', () => {
+    render(<SongForm onSubmit={vi.fn()} isPending={false} onClose={vi.fn()} />)
+
+    const url = screen.getByPlaceholderText('https://...')
+    const source = screen.getByRole('combobox')
+    expect(source.value).toBe('YouTube')
+    expect(url.compareDocumentPosition(screen.getByLabelText('Title *'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
   })
 
   it('debounces then fills title and author from a YouTube URL', async () => {
@@ -28,13 +39,12 @@ describe('SongForm link metadata autofill', () => {
 
     render(<SongForm onSubmit={vi.fn()} isPending={false} onClose={vi.fn()} />)
 
-    fireEvent.click(screen.getByText('+ Add Link'))
     fireEvent.change(screen.getByPlaceholderText('https://...'), {
       target: { value: 'https://www.youtube.com/watch?v=abc123' },
     })
 
-    const title = screen.getAllByRole('textbox')[0] as HTMLInputElement
-    const artist = screen.getAllByRole('textbox')[1] as HTMLInputElement
+    const title = screen.getByLabelText('Title *')
+    const artist = screen.getByLabelText('Artist')
 
     expect(title.value).toBe('')
     expect(fetch).not.toHaveBeenCalled()
@@ -59,7 +69,6 @@ describe('SongForm link metadata autofill', () => {
 
     render(<SongForm onSubmit={vi.fn()} isPending={false} onClose={vi.fn()} />)
 
-    fireEvent.click(screen.getByText('+ Add Link'))
     fireEvent.change(screen.getByPlaceholderText('https://...'), {
       target: { value: 'https://open.spotify.com/track/abc123' },
     })
@@ -81,15 +90,14 @@ describe('SongForm link metadata autofill', () => {
 
     render(<SongForm onSubmit={vi.fn()} isPending={false} onClose={vi.fn()} />)
 
-    fireEvent.click(screen.getByText('+ Add Link'))
     fireEvent.change(screen.getByPlaceholderText('https://...'), {
       target: { value: 'https://open.spotify.com/track/abc123' },
     })
 
     await vi.advanceTimersByTimeAsync(300)
 
-    const title = screen.getAllByRole('textbox')[0] as HTMLInputElement
-    const artist = screen.getAllByRole('textbox')[1] as HTMLInputElement
+    const title = screen.getByLabelText('Title *')
+    const artist = screen.getByLabelText('Artist')
 
     expect(title.value).toBe('Free Indeed')
     expect(artist.value).toBe('')
@@ -108,8 +116,7 @@ describe('SongForm link metadata autofill', () => {
 
     render(<SongForm onSubmit={vi.fn()} isPending={false} onClose={vi.fn()} />)
 
-    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'My Title' } })
-    fireEvent.click(screen.getByText('+ Add Link'))
+    fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'My Title' } })
     fireEvent.change(screen.getByPlaceholderText('https://...'), {
       target: { value: 'https://youtu.be/abc123' },
     })
@@ -117,7 +124,21 @@ describe('SongForm link metadata autofill', () => {
     await vi.advanceTimersByTimeAsync(300)
 
     expect(fetch).toHaveBeenCalled()
-    const title = screen.getAllByRole('textbox')[0] as HTMLInputElement
-    expect(title.value).toBe('My Title')
+    expect(screen.getByLabelText('Title *').value).toBe('My Title')
+  })
+
+  it('submits without blank link rows', async () => {
+    vi.useRealTimers()
+    const onSubmit = vi.fn()
+    render(<SongForm onSubmit={onSubmit} isPending={false} onClose={vi.fn()} />)
+
+    fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'My Title' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'My Title', links: [] }),
+      )
+    })
   })
 })

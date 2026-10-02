@@ -88,3 +88,53 @@ describe('SongCard YouTube thumbnail', () => {
     })
   })
 })
+
+describe('SongCard clickable card', () => {
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('opens the first song link when the card is clicked', () => {
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+    renderCard()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open Free Indeed' }))
+
+    expect(open).toHaveBeenCalledWith(
+      'https://open.spotify.com/track/xyz',
+      '_blank',
+      'noopener,noreferrer',
+    )
+  })
+
+  it('does not open a link when a tag is clicked', () => {
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+    renderCard()
+
+    fireEvent.click(screen.getByRole('link', { name: 'YouTube' }))
+
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('does not open a link when an action button is clicked', () => {
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+    const onRemove = vi.fn()
+    render(
+      <SongCard song={song} canEdit={false} onEdit={noop} onDelete={noop} onRemove={onRemove} />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+
+    expect(open).not.toHaveBeenCalled()
+    expect(onRemove).toHaveBeenCalled()
+  })
+
+  it('is not clickable when the song has no links', () => {
+    renderCard({ song_links: [] })
+    expect(screen.queryByRole('link', { name: 'Open Free Indeed' })).toBeNull()
+  })
+})

@@ -2,13 +2,17 @@ import { z } from 'zod'
 import { LINK_TYPES } from '@/constants'
 
 const safeUrl = z.url().refine((value: string) => {
-  const protocol = new URL(value).protocol
-  return protocol === 'https:' || protocol === 'http:'
+  try {
+    const protocol = new URL(value).protocol
+    return protocol === 'https:' || protocol === 'http:'
+  } catch {
+    return false
+  }
 }, 'URL must use http or https')
 
 export const SongLinkSchema = z.object({
   type: z.enum(LINK_TYPES),
-  url: safeUrl,
+  url: z.union([safeUrl, z.literal('')]),
 })
 
 export const SongSchema = z.object({

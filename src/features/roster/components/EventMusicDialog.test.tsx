@@ -7,12 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const noop = vi.fn()
 import { queryKeys } from '@/lib/queryKeys'
+import type { SongWithLinks } from '@/features/songs/api'
 import type { Event } from '../api'
 import {
   addPlaylistToEvent,
   addSongToEvent,
   getEventPlaylists,
   getEventSongs,
+  removePlaylistFromEvent,
   removeSongFromEvent,
 } from '../api'
 import { EventMusicDialog } from './EventMusicDialog'
@@ -46,7 +48,7 @@ const event: Event = {
   created_at: '2026-11-01T00:00:00Z',
 }
 
-const songs = [
+const songs: SongWithLinks[] = [
   {
     id: 1,
     title: 'Amazing Grace',
@@ -98,6 +100,7 @@ describe('EventMusicDialog', () => {
     vi.mocked(addSongToEvent).mockResolvedValue()
     vi.mocked(addPlaylistToEvent).mockResolvedValue()
     vi.mocked(removeSongFromEvent).mockResolvedValue()
+    vi.mocked(removePlaylistFromEvent).mockResolvedValue()
     vi.mocked(createPlaylist).mockResolvedValue({
       id: 20,
       name: 'playlist-1',
@@ -110,32 +113,45 @@ describe('EventMusicDialog', () => {
     queryClient.clear()
   })
 
-  it('lists the song library with add actions', async () => {
+  it('shows only attached songs by default', async () => {
+    vi.mocked(getEventSongs).mockResolvedValue([{ song_id: 1, songs: songs[0] ?? null }])
     renderDialog()
 
     expect(await screen.findByText('Amazing Grace')).toBeTruthy()
-    expect(screen.getByText('Blessed Be')).toBeTruthy()
-    const addButtons = screen.getAllByRole('button', { name: 'Add' })
-    expect(addButtons.length).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByText('Blessed Be')).toBeNull()
   })
 
-  it('marks songs already attached to the event', async () => {
-    vi.mocked(getEventSongs).mockResolvedValue([{ song_id: 1, songs: null }])
-    renderDialog()
-
-    expect(await screen.findByText('✓ Added — remove?')).toBeTruthy()
-  })
-
-  it('adds an existing song to the event', async () => {
+  it('searches the library and adds a song to the event', async () => {
     const user = userEvent.setup()
     renderDialog()
 
-    const addButton = (await screen.findAllByRole('button', { name: 'Add' }))[0]
-    if (!addButton) throw new Error('Add button missing')
-    await user.click(addButton)
+    await user.type(await screen.findByLabelText('Search songs to add'), 'Blessed')
+    await user.click(await screen.findByRole('button', { name: 'Add' }))
 
     await waitFor(() => {
-      expect(addSongToEvent).toHaveBeenCalledWith(3, 1)
+      expect(addSongToEvent).toHaveBeenCalledWith(3, 2)
+    })
+  })
+
+  it('does not offer attached songs in search results', async () => {
+    vi.mocked(getEventSongs).mockResolvedValue([{ song_id: 1, songs: songs[0] ?? null }])
+    const user = userEvent.setup()
+    renderDialog()
+
+    await user.type(await screen.findByLabelText('Search songs to add'), 'Amazing')
+
+    expect(await screen.findByText('No matching songs.')).toBeTruthy()
+  })
+
+  it('removes an attached song', async () => {
+    vi.mocked(getEventSongs).mockResolvedValue([{ song_id: 1, songs: songs[0] ?? null }])
+    const user = userEvent.setup()
+    renderDialog()
+
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+
+    await waitFor(() => {
+      expect(removeSongFromEvent).toHaveBeenCalledWith(3, 1)
     })
   })
 
@@ -153,10 +169,7 @@ describe('EventMusicDialog', () => {
     renderDialog()
 
     await user.click(await screen.findByRole('button', { name: '+ New Song' }))
-    // SongForm's Title input is the first textbox in the dialog.
-    const titleBox = screen.getAllByRole('textbox')[0]
-    if (!titleBox) throw new Error('Title input missing')
-    await user.type(titleBox, 'New Song')
+    await user.type(screen.getByLabelText('Title *'), 'New Song')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
@@ -167,27 +180,31 @@ describe('EventMusicDialog', () => {
     })
   })
 
-  it('removes an attached song', async () => {
-    vi.mocked(getEventSongs).mockResolvedValue([{ song_id: 1, songs: null }])
-    const user = userEvent.setup()
-    renderDialog()
-
-    await user.click(await screen.findByRole('button', { name: '✓ Added — remove?' }))
-
-    await waitFor(() => {
-      expect(removeSongFromEvent).toHaveBeenCalledWith(3, 1)
-    })
-  })
-
-  it('adds an existing playlist on the playlists tab', async () => {
+  it('searches the library and adds a playlist to the event', async () => {
     const user = userEvent.setup()
     renderDialog()
 
     await user.click(screen.getByRole('tab', { name: 'Playlists' }))
+    await user.type(await screen.findByLabelText('Search playlists to add'), 'Sunday')
     await user.click(await screen.findByRole('button', { name: 'Add' }))
 
     await waitFor(() => {
       expect(addPlaylistToEvent).toHaveBeenCalledWith(3, 10)
+    })
+  })
+
+  it('removes an attached playlist', async () => {
+    vi.mocked(getEventPlaylists).mockResolvedValue([
+      { playlist_id: 10, playlists: { id: 10, name: 'Sunday Set', created_at: 'x' } },
+    ])
+    const user = userEvent.setup()
+    renderDialog()
+
+    await user.click(screen.getByRole('tab', { name: 'Playlists' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+
+    await waitFor(() => {
+      expect(removePlaylistFromEvent).toHaveBeenCalledWith(3, 10)
     })
   })
 

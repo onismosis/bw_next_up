@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SongForm } from '@/features/songs/components/SongForm'
+import { SongCard } from '@/features/songs/components/SongCard'
 import type { SongFormValues } from '@/features/songs/schemas'
 import { defaultPlaylistName } from '@/features/songs/playlist-utils'
 import { useCreatePlaylist, useCreateSong, usePlaylists, useSongs } from '@/features/songs/hooks'
@@ -24,6 +25,8 @@ export function EventMusicDialog({ event, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('songs')
   const [creatingSong, setCreatingSong] = useState(false)
   const [newPlaylistName, setNewPlaylistName] = useState('')
+  const [songQuery, setSongQuery] = useState('')
+  const [playlistQuery, setPlaylistQuery] = useState('')
 
   const { data: songs = [] } = useSongs()
   const { data: playlists = [] } = usePlaylists()
@@ -39,6 +42,25 @@ export function EventMusicDialog({ event, onClose }: Props) {
 
   const attachedSongIds = new Set(eventSongs.map((entry) => entry.song_id))
   const attachedPlaylistIds = new Set(eventPlaylists.map((entry) => entry.playlist_id))
+
+  const normalizedSongQuery = songQuery.trim().toLowerCase()
+  const songResults = normalizedSongQuery
+    ? songs.filter(
+        (song) =>
+          !attachedSongIds.has(song.id) &&
+          (song.title.toLowerCase().includes(normalizedSongQuery) ||
+            (song.artist?.toLowerCase().includes(normalizedSongQuery) ?? false)),
+      )
+    : []
+
+  const normalizedPlaylistQuery = playlistQuery.trim().toLowerCase()
+  const playlistResults = normalizedPlaylistQuery
+    ? playlists.filter(
+        (playlist) =>
+          !attachedPlaylistIds.has(playlist.id) &&
+          playlist.name.toLowerCase().includes(normalizedPlaylistQuery),
+      )
+    : []
 
   const handleCreateSong = (data: SongFormValues) => {
     createSong.mutate(data, {
@@ -109,7 +131,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
         </div>
 
         {tab === 'songs' && (
-          <div className="space-y-2" data-testid="event-songs-tab">
+          <div className="space-y-3" data-testid="event-songs-tab">
             <div className="flex items-center justify-between">
               <p className="text-sm text-slate-500">{eventSongs.length} attached to this event</p>
               <button
@@ -122,78 +144,148 @@ export function EventMusicDialog({ event, onClose }: Props) {
               </button>
             </div>
 
-            {songs.map((song) => {
-              const attached = attachedSongIds.has(song.id)
-              return (
-                <div
-                  key={song.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
-                >
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">{song.title}</p>
-                    {song.artist && <p className="text-xs text-slate-500">{song.artist}</p>}
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (attached) {
-                        removeSong.mutate(song.id)
-                      } else {
-                        addSong.mutate(song.id)
-                      }
+            {eventSongs.length === 0 && (
+              <p className="text-sm text-slate-500">No songs attached to this event yet.</p>
+            )}
+
+            <div className="space-y-2">
+              {eventSongs.map((entry) =>
+                entry.songs ? (
+                  <SongCard
+                    key={entry.song_id}
+                    song={entry.songs}
+                    onRemove={() => {
+                      removeSong.mutate(entry.song_id)
                     }}
-                    disabled={addSong.isPending || removeSong.isPending}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-50 ${
-                      attached
-                        ? 'bg-green-100 text-green-700 hover:bg-red-100 hover:text-red-700'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
-                    }`}
-                  >
-                    {attached ? '✓ Added — remove?' : 'Add'}
-                  </button>
+                    removeLabel="Remove"
+                  />
+                ) : null,
+              )}
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <input
+                value={songQuery}
+                onChange={(e) => {
+                  setSongQuery(e.target.value)
+                }}
+                placeholder="Search songs to add…"
+                aria-label="Search songs to add"
+                className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-sm placeholder:text-slate-400"
+              />
+              {normalizedSongQuery && (
+                <div className="space-y-2">
+                  {songResults.length === 0 && (
+                    <p className="text-sm text-slate-500">No matching songs.</p>
+                  )}
+                  {songResults.map((song) => (
+                    <div
+                      key={song.id}
+                      className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">{song.title}</p>
+                        {song.artist && <p className="text-xs text-slate-500">{song.artist}</p>}
+                      </div>
+                      <button
+                        onClick={() => {
+                          addSong.mutate(song.id)
+                        }}
+                        disabled={addSong.isPending}
+                        className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              )
-            })}
+              )}
+            </div>
           </div>
         )}
 
         {tab === 'playlists' && (
-          <div className="space-y-2" data-testid="event-playlists-tab">
+          <div className="space-y-3" data-testid="event-playlists-tab">
             <p className="text-sm text-slate-500">{eventPlaylists.length} attached to this event</p>
 
-            {playlists.map((playlist) => {
-              const attached = attachedPlaylistIds.has(playlist.id)
-              return (
-                <div
-                  key={playlist.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
-                >
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">{playlist.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {playlist.playlist_songs.length}{' '}
-                      {playlist.playlist_songs.length === 1 ? 'song' : 'songs'}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (attached) {
-                        removePlaylist.mutate(playlist.id)
-                      } else {
-                        addPlaylist.mutate(playlist.id)
-                      }
-                    }}
-                    disabled={addPlaylist.isPending || removePlaylist.isPending}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-50 ${
-                      attached
-                        ? 'bg-green-100 text-green-700 hover:bg-red-100 hover:text-red-700'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
-                    }`}
+            {eventPlaylists.length === 0 && (
+              <p className="text-sm text-slate-500">No playlists attached to this event yet.</p>
+            )}
+
+            <div className="space-y-2">
+              {eventPlaylists.map((entry) => {
+                const playlist = playlists.find((p) => p.id === entry.playlist_id)
+                const songCount = playlist?.playlist_songs.length
+                return (
+                  <div
+                    key={entry.playlist_id}
+                    className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
                   >
-                    {attached ? '✓ Added — remove?' : 'Add'}
-                  </button>
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">
+                        {entry.playlists?.name ?? playlist?.name ?? 'Unknown playlist'}
+                      </p>
+                      {songCount !== undefined && (
+                        <p className="text-xs text-slate-500">
+                          {songCount} {songCount === 1 ? 'song' : 'songs'}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => {
+                        removePlaylist.mutate(entry.playlist_id)
+                      }}
+                      disabled={removePlaylist.isPending}
+                      className="rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <input
+                value={playlistQuery}
+                onChange={(e) => {
+                  setPlaylistQuery(e.target.value)
+                }}
+                placeholder="Search playlists to add…"
+                aria-label="Search playlists to add"
+                className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-sm placeholder:text-slate-400"
+              />
+              {normalizedPlaylistQuery && (
+                <div className="space-y-2">
+                  {playlistResults.length === 0 && (
+                    <p className="text-sm text-slate-500">No matching playlists.</p>
+                  )}
+                  {playlistResults.map((playlist) => (
+                    <div
+                      key={playlist.id}
+                      className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">{playlist.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {playlist.playlist_songs.length}{' '}
+                          {playlist.playlist_songs.length === 1 ? 'song' : 'songs'}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          addPlaylist.mutate(playlist.id)
+                        }}
+                        disabled={addPlaylist.isPending}
+                        className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              )
-            })}
+              )}
+            </div>
 
             <div className="flex gap-2 border-t border-slate-100 pt-3">
               <input
