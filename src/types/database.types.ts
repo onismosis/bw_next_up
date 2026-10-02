@@ -245,6 +245,57 @@ export interface Database {
           },
         ]
       }
+      playlists: {
+        Row: {
+          id: number
+          name: string
+          created_at: string
+        }
+        Insert: {
+          id?: never
+          name: string
+          created_at?: string
+        }
+        Update: {
+          id?: never
+          name?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      playlist_songs: {
+        Row: {
+          playlist_id: number
+          song_id: number
+          position: number
+        }
+        Insert: {
+          playlist_id: number
+          song_id: number
+          position?: number
+        }
+        Update: {
+          playlist_id?: number
+          song_id?: number
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'playlist_songs_playlist_id_fkey'
+            columns: ['playlist_id']
+            isOneToOne: false
+            referencedRelation: 'playlists'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'playlist_songs_song_id_fkey'
+            columns: ['song_id']
+            isOneToOne: false
+            referencedRelation: 'songs'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       notification_settings: {
         Row: {
           id: number
