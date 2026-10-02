@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import type { Tables, Inserts } from '@/lib/supabase'
+import type { SongWithLinks } from '@/features/songs/api'
 
 export type Event = Tables<'events'>
 export type Assignment = Tables<'assignments'>
@@ -74,4 +75,64 @@ export async function getAssignmentsWithVolunteers(
     .eq('event_id', eventId)
   if (error) throw error
   return data as AssignmentWithVolunteer[]
+}
+
+export interface EventSongEntry {
+  song_id: number
+  songs: SongWithLinks | null
+}
+
+export interface EventPlaylistEntry {
+  playlist_id: number
+  playlists: { id: number; name: string; created_at: string } | null
+}
+
+export async function getEventSongs(eventId: number): Promise<EventSongEntry[]> {
+  const { data, error } = await supabase
+    .from('event_songs')
+    .select('*, songs(*, song_links(*))')
+    .eq('event_id', eventId)
+  if (error) throw error
+  return data as EventSongEntry[]
+}
+
+export async function addSongToEvent(eventId: number, songId: number): Promise<void> {
+  const { error } = await supabase
+    .from('event_songs')
+    .insert({ event_id: eventId, song_id: songId })
+  if (error) throw error
+}
+
+export async function removeSongFromEvent(eventId: number, songId: number): Promise<void> {
+  const { error } = await supabase
+    .from('event_songs')
+    .delete()
+    .eq('event_id', eventId)
+    .eq('song_id', songId)
+  if (error) throw error
+}
+
+export async function getEventPlaylists(eventId: number): Promise<EventPlaylistEntry[]> {
+  const { data, error } = await supabase
+    .from('event_playlists')
+    .select('*, playlists(id, name, created_at)')
+    .eq('event_id', eventId)
+  if (error) throw error
+  return data as EventPlaylistEntry[]
+}
+
+export async function addPlaylistToEvent(eventId: number, playlistId: number): Promise<void> {
+  const { error } = await supabase
+    .from('event_playlists')
+    .insert({ event_id: eventId, playlist_id: playlistId })
+  if (error) throw error
+}
+
+export async function removePlaylistFromEvent(eventId: number, playlistId: number): Promise<void> {
+  const { error } = await supabase
+    .from('event_playlists')
+    .delete()
+    .eq('event_id', eventId)
+    .eq('playlist_id', playlistId)
+  if (error) throw error
 }

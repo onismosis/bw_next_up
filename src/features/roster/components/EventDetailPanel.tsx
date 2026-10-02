@@ -8,6 +8,7 @@ import {
 } from '../hooks'
 import { AssignmentStatusBadge } from './AssignmentStatusBadge'
 import { AssignDialog } from './AssignDialog'
+import { EventMusicDialog } from './EventMusicDialog'
 
 interface Props {
   event: Event
@@ -16,13 +17,14 @@ interface Props {
 
 export function EventDetailPanel({ event, onClose }: Props) {
   const [assigning, setAssigning] = useState(false)
+  const [managingMusic, setManagingMusic] = useState(false)
   const { data: assignments = [], isLoading } = useAssignments(event.id)
   const deleteAssignment = useDeleteAssignment(event.id)
   const deleteEvent = useDeleteEvent()
   useAssignmentRealtime(event.id)
 
   useEffect(() => {
-    if (assigning) return
+    if (assigning || managingMusic) return
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -34,7 +36,7 @@ export function EventDetailPanel({ event, onClose }: Props) {
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [assigning, onClose])
+  }, [assigning, managingMusic, onClose])
 
   return (
     <div className="fixed inset-0 z-40 flex">
@@ -115,7 +117,7 @@ export function EventDetailPanel({ event, onClose }: Props) {
           ))}
         </div>
 
-        <div className="border-t border-slate-200 p-4">
+        <div className="border-t border-slate-200 p-4 space-y-2">
           <button
             onClick={() => {
               setAssigning(true)
@@ -123,6 +125,14 @@ export function EventDetailPanel({ event, onClose }: Props) {
             className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
           >
             + Assign Volunteer
+          </button>
+          <button
+            onClick={() => {
+              setManagingMusic(true)
+            }}
+            className="w-full rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            🎵 Songs &amp; Playlists
           </button>
         </div>
       </div>
@@ -133,6 +143,15 @@ export function EventDetailPanel({ event, onClose }: Props) {
           existingAssignments={assignments}
           onClose={() => {
             setAssigning(false)
+          }}
+        />
+      )}
+
+      {managingMusic && (
+        <EventMusicDialog
+          event={event}
+          onClose={() => {
+            setManagingMusic(false)
           }}
         />
       )}
