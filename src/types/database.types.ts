@@ -47,6 +47,7 @@ export interface Database {
           song_editor_granted_until?: string | null
           created_at?: string
         }
+        Relationships: []
       }
       events: {
         Row: {
@@ -67,6 +68,7 @@ export interface Database {
           name?: string
           created_at?: string
         }
+        Relationships: []
       }
       assignments: {
         Row: {
@@ -96,6 +98,22 @@ export interface Database {
           response_reason?: string | null
           created_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: 'assignments_event_id_fkey'
+            columns: ['event_id']
+            isOneToOne: false
+            referencedRelation: 'events'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'assignments_volunteer_id_fkey'
+            columns: ['volunteer_id']
+            isOneToOne: false
+            referencedRelation: 'volunteers'
+            referencedColumns: ['id']
+          },
+        ]
       }
       blockouts: {
         Row: {
@@ -122,6 +140,15 @@ export interface Database {
           reason?: string
           created_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: 'blockouts_volunteer_id_fkey'
+            columns: ['volunteer_id']
+            isOneToOne: false
+            referencedRelation: 'volunteers'
+            referencedColumns: ['id']
+          },
+        ]
       }
       songs: {
         Row: {
@@ -145,6 +172,7 @@ export interface Database {
           lyrics?: string | null
           created_at?: string
         }
+        Relationships: []
       }
       song_links: {
         Row: {
@@ -165,6 +193,15 @@ export interface Database {
           type?: 'Spotify' | 'YouTube' | 'Apple Music' | 'Other'
           url?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: 'song_links_song_id_fkey'
+            columns: ['song_id']
+            isOneToOne: false
+            referencedRelation: 'songs'
+            referencedColumns: ['id']
+          },
+        ]
       }
       song_editor_grants: {
         Row: {
@@ -191,6 +228,22 @@ export interface Database {
           expires_at?: string
           revoked_at?: string | null
         }
+        Relationships: [
+          {
+            foreignKeyName: 'song_editor_grants_volunteer_id_fkey'
+            columns: ['volunteer_id']
+            isOneToOne: false
+            referencedRelation: 'volunteers'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'song_editor_grants_granted_by_fkey'
+            columns: ['granted_by']
+            isOneToOne: false
+            referencedRelation: 'volunteers'
+            referencedColumns: ['id']
+          },
+        ]
       }
       notification_settings: {
         Row: {
@@ -220,6 +273,15 @@ export interface Database {
           notify_on_blockout?: boolean
           push_subscription?: Json | null
         }
+        Relationships: [
+          {
+            foreignKeyName: 'notification_settings_volunteer_id_fkey'
+            columns: ['volunteer_id']
+            isOneToOne: true
+            referencedRelation: 'volunteers'
+            referencedColumns: ['id']
+          },
+        ]
       }
       notification_log: {
         Row: {
@@ -229,6 +291,8 @@ export interface Database {
           title: string
           message: string
           link: string | null
+          event_id: number | null
+          assignment_id: number | null
           read: boolean
           created_at: string
         }
@@ -239,6 +303,8 @@ export interface Database {
           title: string
           message: string
           link?: string | null
+          event_id?: number | null
+          assignment_id?: number | null
           read?: boolean
           created_at?: string
         }
@@ -249,9 +315,34 @@ export interface Database {
           title?: string
           message?: string
           link?: string | null
+          event_id?: number | null
+          assignment_id?: number | null
           read?: boolean
           created_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: 'notification_log_volunteer_id_fkey'
+            columns: ['volunteer_id']
+            isOneToOne: false
+            referencedRelation: 'volunteers'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notification_log_event_id_fkey'
+            columns: ['event_id']
+            isOneToOne: false
+            referencedRelation: 'events'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notification_log_assignment_id_fkey'
+            columns: ['assignment_id']
+            isOneToOne: false
+            referencedRelation: 'assignments'
+            referencedColumns: ['id']
+          },
+        ]
       }
     }
     Views: Record<string, never>

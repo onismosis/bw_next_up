@@ -3,11 +3,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/queryKeys'
 import { supabase, type Tables } from '@/lib/supabase'
 import {
+  getAssignmentDetail,
   getNotificationLog,
   getNotificationSettings,
   markAsRead,
   upsertNotificationSettings,
 } from './api'
+
+export function useAssignmentDetail(assignmentId: number) {
+  return useQuery({
+    queryKey: queryKeys.assignments.byId(assignmentId),
+    queryFn: () => getAssignmentDetail(assignmentId),
+    enabled: assignmentId > 0,
+  })
+}
 
 export function useNotificationLog(volunteerId: number) {
   return useQuery({
