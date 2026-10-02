@@ -105,35 +105,40 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
               </button>
             </div>
             <div className="space-y-2">
-              {fields.map((field, index) => (
-                <div key={field.id} className="flex gap-2">
-                  <select
-                    {...register(`links.${String(index)}.type`)}
-                    className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
-                  >
-                    {LINK_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="url"
-                    {...register(`links.${String(index)}.url`)}
-                    placeholder="https://..."
-                    className="flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      remove(index)
-                    }}
-                    className="text-slate-400 hover:text-red-500"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
+              {fields.map((field, index) => {
+                // eslint bars numbers in template literals; RHF wants the numeric path type.
+                const typePath = `links.${String(index)}.type` as `links.${number}.type`
+                const urlPath = `links.${String(index)}.url` as `links.${number}.url`
+                return (
+                  <div key={field.id} className="flex gap-2">
+                    <select
+                      {...register(typePath)}
+                      className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                    >
+                      {LINK_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="url"
+                      {...register(urlPath)}
+                      placeholder="https://..."
+                      className="flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        remove(index)
+                      }}
+                      className="text-slate-400 hover:text-red-500"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )
+              })}
             </div>
             {errors.links && <p className="mt-1 text-xs text-red-600">{errors.links.message}</p>}
           </div>

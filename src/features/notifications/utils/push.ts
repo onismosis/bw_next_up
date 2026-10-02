@@ -12,7 +12,7 @@ export async function subscribeToPush(): Promise<PushSubscription | null> {
 
   return registration.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(env.VITE_PUBLIC_VAPID_KEY),
+    applicationServerKey: urlBase64ToUint8Array(env.VITE_PUBLIC_VAPID_KEY) as BufferSource,
   })
 }
 
