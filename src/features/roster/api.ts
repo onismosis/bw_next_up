@@ -37,6 +37,11 @@ export async function createEvent(
   return data
 }
 
+export async function deleteEvent(id: number): Promise<void> {
+  const { error } = await supabase.from('events').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function getAssignmentsByEvent(eventId: number): Promise<Assignment[]> {
   const { data, error } = await supabase.from('assignments').select('*').eq('event_id', eventId)
   if (error) throw error

@@ -6,6 +6,7 @@ import {
   createAssignment,
   createEvent,
   deleteAssignment,
+  deleteEvent,
   getAssignmentsWithVolunteers,
   getEvents,
   respondToAssignment,
@@ -34,6 +35,19 @@ export function useCreateEvent() {
     mutationFn: createEvent,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.events.all() })
+    },
+  })
+}
+
+export function useDeleteEvent() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteEvent,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.events.all() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.assignments.byIdPrefix() })
+      void queryClient.invalidateQueries({ queryKey: ['assignments', 'volunteer'] })
+      void queryClient.invalidateQueries({ queryKey: ['tally'] })
     },
   })
 }
@@ -72,7 +86,7 @@ export function useRespondToAssignment(eventId: number) {
     }: {
       id: number
       status: AssignmentStatus
-      reason?: string
+      reason?: string | undefined
     }) => respondToAssignment(id, status, reason),
     onSuccess: () => invalidateAssignmentViews(queryClient, eventId),
   })
