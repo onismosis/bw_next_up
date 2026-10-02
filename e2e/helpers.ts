@@ -45,6 +45,42 @@ export const memberVolunteer: VolunteerRow = {
   created_at: '2026-01-01T00:00:00Z',
 }
 
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+/** Navigates the roster calendar to the month of the given YYYY-MM-DD date. */
+export async function goToCalendarMonth(page: Page, date: string) {
+  const [year, month] = date.split('-')
+  const label = `${MONTH_NAMES[Number(month) - 1]} ${year}`
+  for (let i = 0; i < 12; i++) {
+    const heading = page.getByRole('heading', { level: 2, name: label })
+    if (await heading.isVisible().catch(() => false)) return
+    await page.getByRole('button', { name: '›' }).click()
+  }
+  throw new Error(`Calendar month ${label} not reachable`)
+}
+
+/** Opens the notification dropdown if it is not already open. */
+export async function openNotifications(page: Page) {
+  const dropdown = page.locator('[role="dialog"][aria-label="Notifications"]')
+  if (!(await dropdown.isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: 'Notifications' }).click()
+  }
+  return dropdown
+}
+
 /** Installs a fake Supabase session in localStorage before app scripts run. */
 export async function installAuth(page: Page, volunteer: VolunteerRow) {
   await page.addInitScript(
@@ -118,6 +154,15 @@ const RELATIONS: Record<string, Record<string, Relation>> = {
         songs: { column: 'song_id', table: 'songs', kind: 'one' },
       },
     },
+  },
+  event_songs: {
+    songs: { column: 'song_id', table: 'songs', kind: 'one' },
+  },
+  event_playlists: {
+    playlists: { column: 'playlist_id', table: 'playlists', kind: 'one' },
+  },
+  playlist_songs: {
+    songs: { column: 'song_id', table: 'songs', kind: 'one' },
   },
 }
 
@@ -269,6 +314,22 @@ export function mockSupabaseRest(page: Page, fixtures: TableFixture) {
     const rows = state[table] ?? (state[table] = [])
     const method = request.method()
     const select = url.searchParams.get('select') ?? ''
+    // `.single()`/`.maybeSingle()` rely on the server unwrapping rows to an
+    // object via the PostgREST object Accept header.
+    const wantsObject = (request.headers().accept ?? '').includes(
+      'application/vnd.pgrst.object+json',
+    )
+    const fulfillRows = (result: Row[]): ReturnType<typeof route.fulfill> => {
+      if (!wantsObject) return route.fulfill({ json: result })
+      if (result.length === 1) return route.fulfill({ json: result[0] })
+      return route.fulfill({
+        status: 406,
+        json: {
+          code: 'PGRST116',
+          message: 'JSON object requested, multiple (or no) rows returned',
+        },
+      })
+    }
 
     if (method === 'GET') {
       const innerJoin = selectIncludes(select, 'events!inner') || select.includes('!inner')
@@ -295,7 +356,7 @@ export function mockSupabaseRest(page: Page, fixtures: TableFixture) {
       const limit = url.searchParams.get('limit')
       if (limit) result = result.slice(0, Number(limit))
       const expanded = result.map((row) => (select ? expand(row, table, select) : { ...row }))
-      return route.fulfill({ json: expanded })
+      return fulfillRows(expanded)
     }
 
     if (method === 'POST') {
@@ -308,14 +369,17 @@ export function mockSupabaseRest(page: Page, fixtures: TableFixture) {
           created_at: entry.created_at ?? new Date().toISOString(),
         })
       }
-      return route.fulfill({ json: rows.slice(-inserted.length) })
+      const created = rows
+        .slice(-inserted.length)
+        .map((row) => (select ? expand(row, table, select) : { ...row }))
+      return fulfillRows(created)
     }
 
     const matching = filter(rows, table, url.searchParams)
     if (method === 'PATCH') {
       const body = request.postDataJSON() as Row
       for (const row of matching) Object.assign(row, body)
-      return route.fulfill({ json: matching })
+      return fulfillRows(matching.map((row) => (select ? expand(row, table, select) : { ...row })))
     }
     if (method === 'DELETE') {
       state[table] = rows.filter((row) => !matching.includes(row))

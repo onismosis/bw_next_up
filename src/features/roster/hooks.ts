@@ -15,6 +15,7 @@ import type { AssignmentStatus } from './api'
 async function invalidateAssignmentViews(queryClient: QueryClient, eventId: number) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.assignments.byEvent(eventId) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.assignments.byIdPrefix() }),
     queryClient.invalidateQueries({ queryKey: ['assignments', 'volunteer'] }),
     queryClient.invalidateQueries({ queryKey: ['tally'] }),
   ])

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
 import { useMarkAsRead, useNotificationLog, useNotificationRealtime } from '../hooks'
+import { AssignmentNotification } from './AssignmentNotification'
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
@@ -74,29 +75,39 @@ export function NotificationBell() {
             {notifications.length === 0 ? (
               <p className="p-4 text-sm text-slate-500">No notifications.</p>
             ) : (
-              notifications.map((n) => (
-                <div
-                  key={n.id}
-                  className={`border-b border-slate-50 px-4 py-3 ${n.read ? 'opacity-60' : ''}`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-900">{n.title}</p>
-                      <p className="text-xs text-slate-500 mt-0.5">{n.message}</p>
+              notifications.map((n) =>
+                n.type === 'assignment' && n.assignment_id != null ? (
+                  <AssignmentNotification
+                    key={n.id}
+                    notification={n}
+                    onMarkRead={() => {
+                      markRead.mutate(n.id)
+                    }}
+                  />
+                ) : (
+                  <div
+                    key={n.id}
+                    className={`border-b border-slate-50 px-4 py-3 ${n.read ? 'opacity-60' : ''}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-900">{n.title}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">{n.message}</p>
+                      </div>
+                      {!n.read && (
+                        <button
+                          onClick={() => {
+                            markRead.mutate(n.id)
+                          }}
+                          className="text-xs text-blue-600 hover:text-blue-700 flex-shrink-0"
+                        >
+                          Mark read
+                        </button>
+                      )}
                     </div>
-                    {!n.read && (
-                      <button
-                        onClick={() => {
-                          markRead.mutate(n.id)
-                        }}
-                        className="text-xs text-blue-600 hover:text-blue-700 flex-shrink-0"
-                      >
-                        Mark read
-                      </button>
-                    )}
                   </div>
-                </div>
-              ))
+                ),
+              )
             )}
           </div>
         </div>
