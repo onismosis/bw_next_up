@@ -1,0 +1,63 @@
+/* @vitest-environment jsdom */
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { SongWithLinks } from '../api'
+import { SongCard } from './SongCard'
+
+const noop = vi.fn()
+
+const song: SongWithLinks = {
+  id: 1,
+  title: 'Free Indeed',
+  artist: 'Timothy Reddick',
+  lyrics: null,
+  created_at: '2026-04-24T00:00:00.000Z',
+  song_links: [
+    { id: 1, song_id: 1, type: 'Spotify', url: 'https://open.spotify.com/track/xyz' },
+    { id: 2, song_id: 1, type: 'YouTube', url: 'https://www.youtube.com/watch?v=abc123' },
+  ],
+}
+
+function renderCard(overrides: Partial<SongWithLinks> = {}) {
+  return render(
+    <SongCard song={{ ...song, ...overrides }} canEdit={false} onEdit={noop} onDelete={noop} />,
+  )
+}
+
+describe('SongCard YouTube thumbnail', () => {
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('shows the max resolution thumbnail for a YouTube link', () => {
+    renderCard()
+    const thumb = screen.getByTestId('youtube-thumbnail')
+    expect(thumb.getAttribute('src')).toBe('https://img.youtube.com/vi/abc123/maxresdefault.jpg')
+    expect(thumb.getAttribute('alt')).toBe('Free Indeed video thumbnail')
+  })
+
+  it('falls back to the high quality thumbnail when max resolution fails', () => {
+    renderCard()
+    const thumb = screen.getByTestId('youtube-thumbnail')
+    fireEvent.error(thumb)
+    expect(thumb.getAttribute('src')).toBe('https://img.youtube.com/vi/abc123/hqdefault.jpg')
+  })
+
+  it('hides the thumbnail when every candidate fails', () => {
+    renderCard()
+    const thumb = screen.getByTestId('youtube-thumbnail')
+    fireEvent.error(thumb)
+    fireEvent.error(thumb)
+    expect(screen.queryByTestId('youtube-thumbnail')).toBeNull()
+  })
+
+  it('shows no thumbnail when the song has no YouTube link', () => {
+    renderCard({
+      song_links: [
+        { id: 1, song_id: 1, type: 'Spotify', url: 'https://open.spotify.com/track/xyz' },
+      ],
+    })
+    expect(screen.queryByTestId('youtube-thumbnail')).toBeNull()
+  })
+})
