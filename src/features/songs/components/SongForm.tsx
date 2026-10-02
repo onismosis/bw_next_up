@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LINK_TYPES } from '@/constants'
 import { SongSchema, type SongFormValues } from '../schemas'
 import type { SongWithLinks } from '../api'
+import { getLinkInfo } from '../link-info'
+
+const METADATA_DEBOUNCE_MS = 300
 
 interface Props {
   existing?: SongWithLinks
@@ -17,6 +20,8 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
     register,
     handleSubmit,
     control,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<SongFormValues>({
     resolver: zodResolver(SongSchema),
@@ -29,6 +34,37 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
   })
 
   const { fields, append, remove } = useFieldArray({ control, name: 'links' })
+
+  const watchedLinks = useWatch({ control, name: 'links' })
+  const urlsKey = watchedLinks.map((link) => link.url).join('\n')
+
+  useEffect(() => {
+    if (!urlsKey) return
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      void (async () => {
+        const urls = getValues('links')
+          .map((link) => link.url)
+          .filter((url) => url !== '')
+
+        const results = await Promise.all(
+          urls.map((url) => getLinkInfo(url, controller.signal).catch(() => null)),
+        )
+
+        const title = results.find((info) => info?.title)?.title
+        const author = results.find((info) => info?.author)?.author
+
+        if (title && !getValues('title')) setValue('title', title)
+        if (author && !getValues('artist')) setValue('artist', author)
+      })()
+    }, METADATA_DEBOUNCE_MS)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [urlsKey, getValues, setValue])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

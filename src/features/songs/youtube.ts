@@ -45,3 +45,33 @@ export function getYouTubeThumbnailCandidates(videoId: string): string[] {
     `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
   ]
 }
+
+export interface YouTubeInfo {
+  title: string | null
+  /** The channel name, which for music is often a label or "Topic" channel. */
+  author: string | null
+}
+
+/**
+ * Looks up a video's title and channel via YouTube's public oEmbed endpoint.
+ * Returns null for URLs that are not YouTube videos. Throws when the request
+ * fails (private, deleted, or non-embeddable videos return 401/403/404).
+ */
+export async function getYouTubeInfo(
+  url: string,
+  signal?: AbortSignal,
+): Promise<YouTubeInfo | null> {
+  if (getYouTubeVideoId(url) === null) return null
+
+  const res = await fetch(
+    `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`,
+    { signal },
+  )
+  if (!res.ok) throw new Error('YouTube oEmbed request failed')
+
+  const data = (await res.json()) as { title?: unknown; author_name?: unknown }
+  return {
+    title: typeof data.title === 'string' ? data.title : null,
+    author: typeof data.author_name === 'string' ? data.author_name : null,
+  }
+}
