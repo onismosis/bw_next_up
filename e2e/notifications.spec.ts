@@ -90,7 +90,7 @@ test('a member can accept straight from the notification', async ({ page }) => {
 
   await page.goto('/member/schedule')
   await openNotifications(page)
-  await page.getByRole('button', { name: 'Accepted' }).click()
+  await page.getByRole('button', { name: 'Accept' }).click()
 
   // The schedule reflects the response...
   await expect(page.locator('main').getByText('Accepted')).toBeVisible()

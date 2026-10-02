@@ -115,7 +115,7 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
               disabled={respond.isPending}
               className="rounded-md bg-green-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
             >
-              Accepted
+              Accept
             </button>
             <button
               onClick={() => {

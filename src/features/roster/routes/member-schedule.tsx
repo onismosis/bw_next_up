@@ -50,7 +50,7 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
               disabled={respond.isPending}
               className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
             >
-              Accepted
+              Accept
             </button>
             <button
               onClick={() => {
