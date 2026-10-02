@@ -1,11 +1,27 @@
 /* @vitest-environment jsdom */
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SongWithLinks } from '../api'
 import { SongCard } from './SongCard'
 
 const noop = vi.fn()
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ thumbnail_url: 'https://i.scdn.co/image/spotify-cover' }),
+      }),
+    ),
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 const song: SongWithLinks = {
   id: 1,
@@ -52,12 +68,23 @@ describe('SongCard YouTube thumbnail', () => {
     expect(screen.queryByTestId('youtube-thumbnail')).toBeNull()
   })
 
-  it('shows no thumbnail when the song has no YouTube link', () => {
+  it('shows a Spotify thumbnail when the song has no YouTube link', async () => {
     renderCard({
       song_links: [
         { id: 1, song_id: 1, type: 'Spotify', url: 'https://open.spotify.com/track/xyz' },
       ],
     })
     expect(screen.queryByTestId('youtube-thumbnail')).toBeNull()
+    const thumb = await screen.findByTestId('spotify-thumbnail')
+    expect(thumb.getAttribute('src')).toBe('https://i.scdn.co/image/spotify-cover')
+    expect(thumb.getAttribute('alt')).toBe('Free Indeed album art')
+  })
+
+  it('prefers the YouTube thumbnail when both links exist', async () => {
+    renderCard()
+    expect(screen.getByTestId('youtube-thumbnail')).toBeTruthy()
+    await waitFor(() => {
+      expect(screen.queryByTestId('spotify-thumbnail')).toBeNull()
+    })
   })
 })
