@@ -1,13 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/queryKeys'
 import {
+  addSongToPlaylist,
+  createPlaylist,
   createSong,
   createSongLink,
+  deletePlaylist,
   deleteSong,
   deleteSongLink,
   getActiveGrants,
+  getPlaylists,
   getSongs,
   grantSongEditor,
+  removeSongFromPlaylist,
   revokeSongEditor,
   updateSong,
 } from './api'
@@ -128,6 +133,52 @@ export function useRevokeEditor() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.songs.grants() })
       void qc.invalidateQueries({ queryKey: queryKeys.volunteers.all() })
+    },
+  })
+}
+
+export function usePlaylists() {
+  return useQuery({ queryKey: queryKeys.playlists.all(), queryFn: getPlaylists })
+}
+
+export function useCreatePlaylist() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: createPlaylist,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.playlists.all() })
+    },
+  })
+}
+
+export function useDeletePlaylist() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: deletePlaylist,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.playlists.all() })
+    },
+  })
+}
+
+export function useAddSongToPlaylist() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ playlistId, songId }: { playlistId: number; songId: number }) =>
+      addSongToPlaylist(playlistId, songId),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.playlists.all() })
+    },
+  })
+}
+
+export function useRemoveSongFromPlaylist() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ playlistId, songId }: { playlistId: number; songId: number }) =>
+      removeSongFromPlaylist(playlistId, songId),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.playlists.all() })
     },
   })
 }

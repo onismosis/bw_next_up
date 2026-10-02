@@ -22,6 +22,11 @@ vi.mock('../hooks', () => ({
   useCreateSong: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateSong: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteSong: () => ({ mutate: vi.fn(), isPending: false }),
+  usePlaylists: () => ({ data: [], isLoading: false }),
+  useCreatePlaylist: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeletePlaylist: () => ({ mutate: vi.fn(), isPending: false }),
+  useAddSongToPlaylist: () => ({ mutate: vi.fn(), isPending: false }),
+  useRemoveSongFromPlaylist: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
 beforeEach(() => {

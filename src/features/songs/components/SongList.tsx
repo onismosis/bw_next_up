@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { SongWithLinks } from '../api'
 import { SongCard } from './SongCard'
 import { SongForm } from './SongForm'
+import { PlaylistSection } from './PlaylistSection'
 import { useCreateSong, useDeleteSong, useUpdateSong } from '../hooks'
 import type { SongFormValues } from '../schemas'
 
@@ -96,6 +97,8 @@ export function SongList({ songs, canEdit }: Props) {
           }}
         />
       )}
+
+      <PlaylistSection songs={songs} />
     </div>
   )
 }

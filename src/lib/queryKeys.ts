@@ -20,6 +20,9 @@ export const queryKeys = {
     all: () => ['songs'] as const,
     grants: () => ['song-grants'] as const,
   },
+  playlists: {
+    all: () => ['playlists'] as const,
+  },
   notifications: {
     log: (volunteerId: number) => ['notifications', volunteerId] as const,
     settings: (volunteerId: number) => ['notification-settings', volunteerId] as const,

@@ -5,8 +5,15 @@ import { z } from 'zod'
 export type Song = Tables<'songs'>
 export type SongLink = Tables<'song_links'>
 export type SongEditorGrant = Tables<'song_editor_grants'>
+export type Playlist = Tables<'playlists'>
+export type PlaylistSong = Tables<'playlist_songs'>
 
 export type SongWithLinks = Song & { song_links: SongLink[] }
+export type PlaylistWithSongs = Playlist & {
+  playlist_songs: (PlaylistSong & {
+    songs: { id: number; title: string; artist: string | null } | null
+  })[]
+}
 type SongLinkInput = Omit<Inserts<'song_links'>, 'id' | 'song_id'>
 const SongIdSchema = z.object({ id: z.number() })
 const SongEditorExpirySchema = z.object({ expires_at: z.string() }).nullable()
@@ -85,6 +92,42 @@ export async function createSongLink(
 
 export async function deleteSongLink(id: number): Promise<void> {
   const { error } = await supabase.from('song_links').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function getPlaylists(): Promise<PlaylistWithSongs[]> {
+  const { data, error } = await supabase
+    .from('playlists')
+    .select('*, playlist_songs(*, songs(id, title, artist))')
+    .order('created_at')
+  if (error) throw error
+  return data as PlaylistWithSongs[]
+}
+
+export async function createPlaylist(name: string): Promise<Playlist> {
+  const { data, error } = await supabase.from('playlists').insert({ name }).select().single()
+  if (error) throw error
+  return data
+}
+
+export async function deletePlaylist(id: number): Promise<void> {
+  const { error } = await supabase.from('playlists').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function addSongToPlaylist(playlistId: number, songId: number): Promise<void> {
+  const { error } = await supabase
+    .from('playlist_songs')
+    .upsert({ playlist_id: playlistId, song_id: songId }, { onConflict: 'playlist_id,song_id' })
+  if (error) throw error
+}
+
+export async function removeSongFromPlaylist(playlistId: number, songId: number): Promise<void> {
+  const { error } = await supabase
+    .from('playlist_songs')
+    .delete()
+    .eq('playlist_id', playlistId)
+    .eq('song_id', songId)
   if (error) throw error
 }
 
