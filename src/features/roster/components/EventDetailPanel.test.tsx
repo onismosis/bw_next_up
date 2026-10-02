@@ -8,13 +8,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { queryKeys } from '@/lib/queryKeys'
 import { ASSIGNMENT_ROLES } from '@/constants'
 import type { Blockout } from '@/features/blockouts/api'
-import { createAssignment, deleteAssignment, getAssignmentsWithVolunteers } from '../api'
+import {
+  createAssignment,
+  deleteAssignment,
+  deleteEvent,
+  getAssignmentsWithVolunteers,
+} from '../api'
 import type { AssignmentWithVolunteer, Event } from '../api'
 import { EventDetailPanel } from './EventDetailPanel'
 
 vi.mock('../api', () => ({
   createAssignment: vi.fn(),
   deleteAssignment: vi.fn(),
+  deleteEvent: vi.fn(),
   getAssignmentsWithVolunteers: vi.fn(),
 }))
 
@@ -281,5 +287,48 @@ describe('roster assignment flow', () => {
 
     expect(await screen.findByText('Accepted')).toBeTruthy()
     expect(screen.queryByText('Pending')).toBeNull()
+  })
+
+  it('deletes the event after confirmation and closes the panel', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.mocked(deleteEvent).mockResolvedValue()
+    const panel = { open: true }
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    })
+    queryClient.setQueryData(queryKeys.assignments.byEvent(event.id), [assignment])
+    queryClient.setQueryData(queryKeys.events.all(), [event])
+    render(
+      <QueryClientProvider client={queryClient}>
+        {panel.open ? (
+          <EventDetailPanel
+            event={event}
+            onClose={() => {
+              panel.open = false
+            }}
+          />
+        ) : null}
+      </QueryClientProvider>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Event' }))
+
+    expect(deleteEvent).toHaveBeenCalledWith(event.id, expect.anything())
+    await waitFor(() => {
+      expect(panel.open).toBe(false)
+    })
+    expect(queryClient.getQueryState(queryKeys.events.all())?.isInvalidated).toBe(true)
+  })
+
+  it('keeps the event when deletion is cancelled', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderRoster([assignment])
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Event' }))
+
+    expect(deleteEvent).not.toHaveBeenCalled()
+    expect(screen.getByText(event.name)).toBeTruthy()
   })
 })

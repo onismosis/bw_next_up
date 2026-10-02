@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { Event } from '../api'
-import { useAssignments, useAssignmentRealtime, useDeleteAssignment } from '../hooks'
+import {
+  useAssignments,
+  useAssignmentRealtime,
+  useDeleteAssignment,
+  useDeleteEvent,
+} from '../hooks'
 import { AssignmentStatusBadge } from './AssignmentStatusBadge'
 import { AssignDialog } from './AssignDialog'
 
@@ -13,6 +18,7 @@ export function EventDetailPanel({ event, onClose }: Props) {
   const [assigning, setAssigning] = useState(false)
   const { data: assignments = [], isLoading } = useAssignments(event.id)
   const deleteAssignment = useDeleteAssignment(event.id)
+  const deleteEvent = useDeleteEvent()
   useAssignmentRealtime(event.id)
 
   useEffect(() => {
@@ -46,9 +52,31 @@ export function EventDetailPanel({ event, onClose }: Props) {
             <h2 className="font-semibold text-slate-900">{event.name}</h2>
             <p className="text-sm text-slate-500">{event.date}</p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
-            ✕
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    `Delete "${event.name}" on ${event.date}? Assignments for this event will also be removed.`,
+                  )
+                ) {
+                  return
+                }
+                deleteEvent.mutate(event.id, {
+                  onSuccess: () => {
+                    onClose()
+                  },
+                })
+              }}
+              disabled={deleteEvent.isPending}
+              className="text-xs text-red-400 hover:text-red-600 disabled:opacity-40"
+            >
+              Delete Event
+            </button>
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+              ✕
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-2">
