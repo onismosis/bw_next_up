@@ -36,7 +36,7 @@ test('a newly added member sees their assignment as pending until they respond',
 
   await expect(page.getByText('Sunday Worship')).toBeVisible()
   await expect(page.getByText('Pending')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Accepted' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Accept' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Decline' })).toBeVisible()
 })
 
@@ -45,7 +45,7 @@ test('acknowledging with Accepted records the response', async ({ page }) => {
   const state = memberBackend(page)
 
   await page.goto('/member/schedule')
-  await page.getByRole('button', { name: 'Accepted' }).click()
+  await page.getByRole('button', { name: 'Accept' }).click()
 
   await expect(page.getByText('Accepted')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Decline' })).toBeHidden()
@@ -82,5 +82,5 @@ test('a recorded decline shows its reason on the schedule', async ({ page }) => 
 
   await expect(page.getByText('Declined')).toBeVisible()
   await expect(page.getByText('“Family trip that weekend”')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Accepted' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Accept' })).toBeHidden()
 })

@@ -102,7 +102,7 @@ describe('member schedule RSVP', () => {
 
     expect(await screen.findByText('Sunday Worship')).toBeTruthy()
     expect(screen.getByText('Pending')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Accepted' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
   })
 
@@ -112,7 +112,7 @@ describe('member schedule RSVP', () => {
     renderPage()
 
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Accepted' }))
+    await user.click(await screen.findByRole('button', { name: 'Accept' }))
 
     expect(mutate).toHaveBeenCalledWith(
       { id: 11, status: 'accepted', reason: undefined },

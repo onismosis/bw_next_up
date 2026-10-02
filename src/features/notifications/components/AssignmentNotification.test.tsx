@@ -117,7 +117,7 @@ describe('assignment notification card', () => {
   it('offers an RSVP while the assignment is pending', async () => {
     renderCard()
 
-    expect(await screen.findByRole('button', { name: 'Accepted' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Accept' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
     expect(screen.getByText('Pending')).toBeTruthy()
   })
@@ -126,7 +126,7 @@ describe('assignment notification card', () => {
     const user = userEvent.setup()
     renderCard()
 
-    await user.click(await screen.findByRole('button', { name: 'Accepted' }))
+    await user.click(await screen.findByRole('button', { name: 'Accept' }))
 
     await waitFor(() => {
       expect(respondToAssignment).toHaveBeenCalledWith(11, 'accepted', undefined)
