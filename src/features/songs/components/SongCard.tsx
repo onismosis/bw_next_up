@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { SongWithLinks } from '../api'
 import { getYouTubeVideoId } from '../youtube'
+import { isSpotifyUrl } from '../spotify'
 import { YouTubeThumbnail } from './YouTubeThumbnail'
+import { SpotifyThumbnail } from './SpotifyThumbnail'
 
 interface Props {
   song: SongWithLinks
@@ -20,13 +22,18 @@ const LINK_COLORS: Record<string, string> = {
 export function SongCard({ song, canEdit, onEdit, onDelete }: Props) {
   const [showLyrics, setShowLyrics] = useState(false)
   const youTubeLink = song.song_links.find((link) => getYouTubeVideoId(link.url) !== null)
+  const spotifyLink = song.song_links.find((link) => isSpotifyUrl(link.url))
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-3">
-          {youTubeLink && (
+          {youTubeLink ? (
             <YouTubeThumbnail url={youTubeLink.url} alt={`${song.title} video thumbnail`} />
+          ) : (
+            spotifyLink && (
+              <SpotifyThumbnail url={spotifyLink.url} alt={`${song.title} album art`} />
+            )
           )}
           <div>
             <p className="font-semibold text-slate-900">{song.title}</p>
