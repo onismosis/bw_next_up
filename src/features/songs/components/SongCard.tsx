@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { SongWithLinks } from '../api'
+import { getYouTubeVideoId } from '../youtube'
+import { YouTubeThumbnail } from './YouTubeThumbnail'
 
 interface Props {
   song: SongWithLinks
@@ -17,13 +19,19 @@ const LINK_COLORS: Record<string, string> = {
 
 export function SongCard({ song, canEdit, onEdit, onDelete }: Props) {
   const [showLyrics, setShowLyrics] = useState(false)
+  const youTubeLink = song.song_links.find((link) => getYouTubeVideoId(link.url) !== null)
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-2">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="font-semibold text-slate-900">{song.title}</p>
-          {song.artist && <p className="text-sm text-slate-500">{song.artist}</p>}
+        <div className="flex items-start gap-3">
+          {youTubeLink && (
+            <YouTubeThumbnail url={youTubeLink.url} alt={`${song.title} video thumbnail`} />
+          )}
+          <div>
+            <p className="font-semibold text-slate-900">{song.title}</p>
+            {song.artist && <p className="text-sm text-slate-500">{song.artist}</p>}
+          </div>
         </div>
         {canEdit && (
           <div className="flex gap-2 flex-shrink-0">
