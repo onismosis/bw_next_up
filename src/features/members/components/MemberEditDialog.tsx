@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { INSTRUMENTS, VOCAL_PARTS } from '@/constants'
+import type { Updates } from '@/lib/supabase'
 import { MemberUpdateSchema, type MemberUpdateValues } from '../schemas'
 import { useUpdateVolunteer } from '../hooks'
 import type { Volunteer } from '../api'
@@ -28,7 +29,12 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
   })
 
   const onSubmit = (data: MemberUpdateValues) => {
-    mutate({ id: volunteer.id, patch: data }, { onSuccess: onClose })
+    // exactOptionalPropertyTypes: only send fields the form actually set.
+    const patch: Omit<Updates<'volunteers'>, 'id'> = {}
+    if (data.vocal_part !== undefined) patch.vocal_part = data.vocal_part
+    if (data.instruments !== undefined) patch.instruments = data.instruments
+    if (data.contact !== undefined) patch.contact = data.contact
+    mutate({ id: volunteer.id, patch }, { onSuccess: onClose })
   }
 
   useEffect(() => {

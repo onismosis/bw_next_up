@@ -65,7 +65,7 @@ describe('member profile editing', () => {
     const user = userEvent.setup()
     renderEditor()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Keyboard', exact: true }))
+    await user.click(screen.getByRole('checkbox', { name: 'Keyboard' }))
     await user.type(screen.getByRole('textbox'), '  555-0100  ')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -106,7 +106,7 @@ describe('member profile editing', () => {
     renderEditor({ ...volunteer, vocal_part: 'Alto', instruments: ['Bass'] })
 
     await user.selectOptions(screen.getByRole('combobox'), 'Tenor')
-    await user.click(screen.getByRole('checkbox', { name: 'Bass', exact: true }))
+    await user.click(screen.getByRole('checkbox', { name: 'Bass' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {

@@ -96,8 +96,8 @@ describe('seeded protected-page initialization with the real Supabase SDK', () =
       const url = new URL(input instanceof Request ? input.url : String(input))
       requests.push(url.pathname)
       if (url.origin !== 'http://auth.example.test') throw new Error('Unexpected request origin')
-      if (url.pathname === '/auth/v1/user') return Response.json(user)
-      if (url.pathname === '/rest/v1/volunteers') return Response.json([volunteer])
+      if (url.pathname === '/auth/v1/user') return Promise.resolve(Response.json(user))
+      if (url.pathname === '/rest/v1/volunteers') return Promise.resolve(Response.json([volunteer]))
       throw new Error('Unexpected request: ' + url.pathname)
     }
     sdk.client = createClient<Database>('http://auth.example.test', 'test-only', {
