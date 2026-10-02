@@ -15,6 +15,8 @@ export const queryKeys = {
   },
   events: {
     all: () => ['events'] as const,
+    songs: (eventId: number) => ['events', eventId, 'songs'] as const,
+    playlists: (eventId: number) => ['events', eventId, 'playlists'] as const,
   },
   songs: {
     all: () => ['songs'] as const,

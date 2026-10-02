@@ -296,6 +296,66 @@ export interface Database {
           },
         ]
       }
+      event_songs: {
+        Row: {
+          event_id: number
+          song_id: number
+        }
+        Insert: {
+          event_id: number
+          song_id: number
+        }
+        Update: {
+          event_id?: number
+          song_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'event_songs_event_id_fkey'
+            columns: ['event_id']
+            isOneToOne: false
+            referencedRelation: 'events'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'event_songs_song_id_fkey'
+            columns: ['song_id']
+            isOneToOne: false
+            referencedRelation: 'songs'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      event_playlists: {
+        Row: {
+          event_id: number
+          playlist_id: number
+        }
+        Insert: {
+          event_id: number
+          playlist_id: number
+        }
+        Update: {
+          event_id?: number
+          playlist_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'event_playlists_event_id_fkey'
+            columns: ['event_id']
+            isOneToOne: false
+            referencedRelation: 'events'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'event_playlists_playlist_id_fkey'
+            columns: ['playlist_id']
+            isOneToOne: false
+            referencedRelation: 'playlists'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       notification_settings: {
         Row: {
           id: number

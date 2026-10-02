@@ -3,12 +3,18 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { queryKeys } from '@/lib/queryKeys'
 import { supabase, type Tables } from '@/lib/supabase'
 import {
+  addPlaylistToEvent,
+  addSongToEvent,
   createAssignment,
   createEvent,
   deleteAssignment,
   deleteEvent,
   getAssignmentsWithVolunteers,
+  getEventPlaylists,
+  getEventSongs,
   getEvents,
+  removePlaylistFromEvent,
+  removeSongFromEvent,
   respondToAssignment,
 } from './api'
 import type { AssignmentStatus } from './api'
@@ -140,5 +146,61 @@ export function useMyAssignments(volunteerId: number) {
       return data as MyAssignment[]
     },
     enabled: volunteerId > 0,
+  })
+}
+
+export function useEventSongs(eventId: number) {
+  return useQuery({
+    queryKey: queryKeys.events.songs(eventId),
+    queryFn: () => getEventSongs(eventId),
+    enabled: eventId > 0,
+  })
+}
+
+export function useAddSongToEvent(eventId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (songId: number) => addSongToEvent(eventId, songId),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.events.songs(eventId) })
+    },
+  })
+}
+
+export function useRemoveSongFromEvent(eventId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (songId: number) => removeSongFromEvent(eventId, songId),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.events.songs(eventId) })
+    },
+  })
+}
+
+export function useEventPlaylists(eventId: number) {
+  return useQuery({
+    queryKey: queryKeys.events.playlists(eventId),
+    queryFn: () => getEventPlaylists(eventId),
+    enabled: eventId > 0,
+  })
+}
+
+export function useAddPlaylistToEvent(eventId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (playlistId: number) => addPlaylistToEvent(eventId, playlistId),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.events.playlists(eventId) })
+    },
+  })
+}
+
+export function useRemovePlaylistFromEvent(eventId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (playlistId: number) => removePlaylistFromEvent(eventId, playlistId),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.events.playlists(eventId) })
+    },
   })
 }
