@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Volunteer } from '../api'
+import { useDeleteVolunteer } from '../hooks'
 import { MemberEditDialog } from './MemberEditDialog'
 import { RoleToggle } from './RoleToggle'
 
@@ -9,6 +10,24 @@ interface Props {
 
 export function MemberCard({ volunteer }: Props) {
   const [editing, setEditing] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const deleteVolunteer = useDeleteVolunteer()
+
+  const handleDelete = () => {
+    setDeleteError(null)
+    if (
+      !window.confirm(
+        `Delete ${volunteer.name}? Their assignments and blockouts will also be removed.`,
+      )
+    ) {
+      return
+    }
+    deleteVolunteer.mutate(volunteer.id, {
+      onError: (error) => {
+        setDeleteError(error instanceof Error ? error.message : 'Failed to delete member')
+      },
+    })
+  }
 
   return (
     <div className="flex items-center gap-4 rounded-lg border border-warm-green-950/15 bg-white p-4">
@@ -30,6 +49,7 @@ export function MemberCard({ volunteer }: Props) {
           {volunteer.vocal_parts.length > 0 ? volunteer.vocal_parts.join(', ') : '—'} ·{' '}
           {volunteer.instruments.length > 0 ? volunteer.instruments.join(', ') : 'No instruments'}
         </p>
+        {deleteError && <p className="text-xs text-burgundy-900">{deleteError}</p>}
       </div>
 
       <span
@@ -49,6 +69,14 @@ export function MemberCard({ volunteer }: Props) {
         className="text-sm text-warm-green-600 hover:text-warm-green-800"
       >
         Edit
+      </button>
+
+      <button
+        onClick={handleDelete}
+        disabled={deleteVolunteer.isPending}
+        className="text-sm text-burgundy-900/70 hover:text-burgundy-900 disabled:opacity-40"
+      >
+        Delete
       </button>
 
       <RoleToggle volunteer={volunteer} />
