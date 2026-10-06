@@ -24,10 +24,10 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
 
   if (isLoading || !detail) {
     return (
-      <div className="border-b border-slate-50 px-4 py-3">
-        <p className="text-sm font-medium text-slate-900">{notification.title}</p>
-        <p className="mt-0.5 text-xs text-slate-500">{notification.message}</p>
-        <p className="mt-1 text-xs text-slate-400">Loading event details…</p>
+      <div className="border-b border-warm-green-950/5 px-4 py-3">
+        <p className="text-sm font-medium text-warm-green-950">{notification.title}</p>
+        <p className="mt-0.5 text-xs text-warm-green-800/70">{notification.message}</p>
+        <p className="mt-1 text-xs text-warm-green-800/50">Loading event details…</p>
       </div>
     )
   }
@@ -52,31 +52,31 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
 
   return (
     <div
-      className={`border-b border-slate-50 px-4 py-3 ${notification.read ? 'opacity-60' : ''}`}
+      className={`border-b border-warm-green-950/5 px-4 py-3 ${notification.read ? 'opacity-60' : ''}`}
       data-assignment-notification={assignment.id}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-slate-900">{notification.title}</p>
-          <p className="mt-0.5 text-xs text-slate-500">{notification.message}</p>
+          <p className="text-sm font-medium text-warm-green-950">{notification.title}</p>
+          <p className="mt-0.5 text-xs text-warm-green-800/70">{notification.message}</p>
 
-          <div className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
+          <div className="mt-2 rounded-lg bg-warm-green-cream p-2 text-xs text-warm-green-800">
             <p>
-              <span className="font-medium text-slate-700">What:</span>{' '}
+              <span className="font-medium text-warm-green-800">What:</span>{' '}
               <span data-testid="event-name">{assignment.events?.name}</span>
             </p>
             <p>
-              <span className="font-medium text-slate-700">When:</span>{' '}
+              <span className="font-medium text-warm-green-800">When:</span>{' '}
               <span data-testid="event-date">{assignment.events?.date}</span>
             </p>
             <p>
-              <span className="font-medium text-slate-700">Your part:</span>{' '}
+              <span className="font-medium text-warm-green-800">Your part:</span>{' '}
               <span>
                 {assignment.role} · {myPart}
               </span>
             </p>
             <p className="mt-1">
-              <span className="font-medium text-slate-700">Squad:</span>
+              <span className="font-medium text-warm-green-800">Squad:</span>
             </p>
             <ul className="mt-0.5 space-y-0.5">
               {squad.map((member) => (
@@ -92,13 +92,16 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
           </div>
 
           {assignment.status === 'declined' && assignment.response_reason && (
-            <p className="mt-1 text-xs italic text-red-500">“{assignment.response_reason}”</p>
+            <p className="mt-1 text-xs italic text-burgundy-900">“{assignment.response_reason}”</p>
           )}
         </div>
         <div className="flex flex-shrink-0 flex-col items-end gap-1">
           <AssignmentStatusBadge status={assignment.status} />
           {!notification.read && (
-            <button onClick={onMarkRead} className="text-xs text-blue-600 hover:text-blue-700">
+            <button
+              onClick={onMarkRead}
+              className="text-xs text-warm-green-600 hover:text-warm-green-800"
+            >
               Mark read
             </button>
           )}
@@ -113,7 +116,7 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
                 respondWith('accepted')
               }}
               disabled={respond.isPending}
-              className="rounded-md bg-green-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              className="rounded-lg bg-cool-pine-800 px-2.5 py-1 text-xs font-medium text-white hover:bg-cool-pine-950 disabled:opacity-50"
             >
               Accept
             </button>
@@ -122,7 +125,7 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
                 setDeclining(true)
               }}
               disabled={respond.isPending}
-              className="rounded-md border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+              className="rounded-lg border border-burgundy-900/30 px-2.5 py-1 text-xs font-medium text-burgundy-900 hover:bg-burgundy-900/10 disabled:opacity-50"
             >
               Decline
             </button>
@@ -137,7 +140,7 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
                 rows={2}
                 placeholder="Reason for declining (optional)"
                 aria-label="Reason for declining"
-                className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs"
+                className="w-full rounded-lg border border-warm-green-950/15 px-2 py-1.5 text-xs"
               />
               <div className="flex justify-end gap-2">
                 <button
@@ -145,7 +148,7 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
                     setDeclining(false)
                     setReason('')
                   }}
-                  className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-xs text-warm-green-800 hover:bg-warm-green-cream"
                 >
                   Cancel
                 </button>
@@ -154,7 +157,7 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
                     respondWith('declined', reason.trim() || undefined)
                   }}
                   disabled={respond.isPending}
-                  className="rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                  className="rounded-lg bg-burgundy-900 px-2 py-1 text-xs font-medium text-white hover:bg-burgundy-maroon disabled:opacity-50"
                 >
                   Send decline
                 </button>

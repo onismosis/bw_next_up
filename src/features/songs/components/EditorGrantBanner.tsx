@@ -12,7 +12,7 @@ export function EditorGrantBanner({ grantedUntil }: Props) {
   })
 
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+    <div className="rounded-lg border border-accent-gold/40 bg-accent-gold/15 px-4 py-3 text-sm text-accent-ochre">
       ✏️ Song editing enabled — expires {formatted}
     </div>
   )

@@ -62,59 +62,61 @@ export function BlockoutForm({ volunteerId, existing, onClose }: Props) {
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
       >
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">
+        <h2 className="mb-4 text-lg font-semibold text-warm-green-950">
           {existing ? 'Edit Blockout' : 'Add Blockout'}
         </h2>
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Start Date</label>
+            <label className="mb-1 block text-sm font-medium text-warm-green-800">Start Date</label>
             <input
               type="date"
               {...register('start_date')}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
             />
             {errors.start_date && (
-              <p className="mt-1 text-xs text-red-600">{errors.start_date.message}</p>
+              <p className="mt-1 text-xs text-burgundy-900">{errors.start_date.message}</p>
             )}
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">End Date</label>
+            <label className="mb-1 block text-sm font-medium text-warm-green-800">End Date</label>
             <input
               type="date"
               {...register('end_date')}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
             />
             {errors.end_date && (
-              <p className="mt-1 text-xs text-red-600">{errors.end_date.message}</p>
+              <p className="mt-1 text-xs text-burgundy-900">{errors.end_date.message}</p>
             )}
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Reason</label>
+            <label className="mb-1 block text-sm font-medium text-warm-green-800">Reason</label>
             <textarea
               {...register('reason')}
               rows={3}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
             />
-            {errors.reason && <p className="mt-1 text-xs text-red-600">{errors.reason.message}</p>}
+            {errors.reason && (
+              <p className="mt-1 text-xs text-burgundy-900">{errors.reason.message}</p>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+              className="rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm text-warm-green-800 hover:bg-warm-green-cream"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-warm-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
             >
               Save
             </button>

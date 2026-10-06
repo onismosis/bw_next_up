@@ -39,9 +39,9 @@ function PlaylistForm({
         role="dialog"
         aria-modal="true"
         aria-label="New playlist"
-        className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl space-y-4"
+        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
       >
-        <h2 className="text-lg font-semibold text-slate-900">New Playlist</h2>
+        <h2 className="text-lg font-semibold text-warm-green-950">New Playlist</h2>
         <input
           value={name}
           onChange={(e) => {
@@ -49,15 +49,15 @@ function PlaylistForm({
           }}
           placeholder={placeholder}
           aria-label="Playlist name"
-          className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm placeholder:text-slate-400"
+          className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm placeholder:text-warm-green-800/50"
         />
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-warm-green-800/50">
           Leave empty to use the suggested name “{placeholder}”.
         </p>
         <div className="flex justify-end gap-2">
           <button
             onClick={onClose}
-            className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm text-warm-green-800 hover:bg-warm-green-cream"
           >
             Cancel
           </button>
@@ -66,7 +66,7 @@ function PlaylistForm({
               onCreate(name.trim() || placeholder)
             }}
             disabled={isPending}
-            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="rounded-lg bg-warm-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
           >
             Create
           </button>
@@ -90,24 +90,26 @@ export function PlaylistSection({ songs }: Props) {
   return (
     <section className="space-y-3" aria-label="Playlists">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900">Playlists</h2>
+        <h2 className="text-lg font-semibold text-warm-green-950">Playlists</h2>
         <button
           onClick={() => {
             setCreating(true)
           }}
-          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+          className="rounded-lg bg-warm-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-warm-green-800"
         >
           + New Playlist
         </button>
       </div>
 
-      {playlists.length === 0 && <p className="text-sm text-slate-500">No playlists yet.</p>}
+      {playlists.length === 0 && (
+        <p className="text-sm text-warm-green-800/70">No playlists yet.</p>
+      )}
 
       <div className="space-y-2">
         {playlists.map((playlist: PlaylistWithSongs) => (
           <div
             key={playlist.id}
-            className="rounded-lg border border-slate-200 bg-white p-4"
+            className="rounded-lg border border-warm-green-950/15 bg-white p-4"
             data-playlist-id={playlist.id}
           >
             <div className="flex items-center justify-between gap-2">
@@ -117,11 +119,11 @@ export function PlaylistSection({ songs }: Props) {
                 }}
                 className="text-left"
               >
-                <p className="font-medium text-slate-900">
+                <p className="font-medium text-warm-green-950">
                   {expanded === playlist.id ? '▾ ' : '▸ '}
                   {playlist.name}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-warm-green-800/70">
                   {playlist.playlist_songs.length}{' '}
                   {playlist.playlist_songs.length === 1 ? 'song' : 'songs'}
                 </p>
@@ -133,30 +135,30 @@ export function PlaylistSection({ songs }: Props) {
                   }
                   deletePlaylist.mutate(playlist.id)
                 }}
-                className="text-sm text-red-500 hover:text-red-700"
+                className="text-sm text-burgundy-900 hover:text-burgundy-900"
               >
                 Delete
               </button>
             </div>
 
             {expanded === playlist.id && (
-              <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+              <div className="mt-3 space-y-2 border-t border-warm-green-950/10 pt-3">
                 {playlist.playlist_songs.length === 0 && (
-                  <p className="text-sm text-slate-500">No songs in this playlist yet.</p>
+                  <p className="text-sm text-warm-green-800/70">No songs in this playlist yet.</p>
                 )}
                 {playlist.playlist_songs.map((entry) => (
                   <div key={entry.song_id} className="flex items-center justify-between gap-2">
-                    <p className="text-sm text-slate-700">
+                    <p className="text-sm text-warm-green-800">
                       {entry.songs?.title ?? 'Unknown song'}
                       {entry.songs?.artist ? (
-                        <span className="text-slate-400"> · {entry.songs.artist}</span>
+                        <span className="text-warm-green-800/50"> · {entry.songs.artist}</span>
                       ) : null}
                     </p>
                     <button
                       onClick={() => {
                         removeSong.mutate({ playlistId: playlist.id, songId: entry.song_id })
                       }}
-                      className="text-xs text-red-400 hover:text-red-600"
+                      className="text-xs text-burgundy-900/80 hover:text-burgundy-900"
                       aria-label={`Remove ${entry.songs?.title ?? 'song'} from ${playlist.name}`}
                     >
                       ✕
@@ -171,7 +173,7 @@ export function PlaylistSection({ songs }: Props) {
                     const songId = Number(e.target.value)
                     if (songId > 0) addSong.mutate({ playlistId: playlist.id, songId })
                   }}
-                  className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+                  className="w-full rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm"
                 >
                   <option value="">+ Add a song…</option>
                   {songs

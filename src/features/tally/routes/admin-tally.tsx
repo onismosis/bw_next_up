@@ -22,7 +22,7 @@ export default function AdminTallyPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-slate-900">Scheduling Tally</h1>
+      <h1 className="text-xl font-bold text-warm-green-950">Scheduling Tally</h1>
 
       <DateRangePicker
         startDate={startDate}
@@ -34,12 +34,12 @@ export default function AdminTallyPage() {
       />
 
       {rangeError && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="text-burgundy-900">
           {rangeError}
         </p>
       )}
-      {!rangeError && isLoading && <p className="text-slate-500">Loading…</p>}
-      {!rangeError && error && <p className="text-red-600">Failed to load tally.</p>}
+      {!rangeError && isLoading && <p className="text-warm-green-800/70">Loading…</p>}
+      {!rangeError && error && <p className="text-burgundy-900">Failed to load tally.</p>}
       {!rangeError && !isLoading && <TallyTable rows={rows} />}
     </div>
   )

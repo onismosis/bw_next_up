@@ -49,7 +49,7 @@ export function TallyTable({ rows }: Props) {
 
   const col = (key: SortKey, label: string) => (
     <th
-      className="cursor-pointer px-4 py-2 text-left text-xs font-semibold text-slate-500 hover:text-slate-700"
+      className="cursor-pointer px-4 py-2 text-left text-xs font-semibold text-warm-green-800/70 hover:text-warm-green-800"
       onClick={() => {
         handleSort(key)
       }}
@@ -77,8 +77,8 @@ export function TallyTable({ rows }: Props) {
             }}
             className={`rounded-full px-3 py-1 text-xs font-medium ${
               roleFilter === f.value
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-warm-green-600 text-white'
+                : 'bg-warm-green-600/10 text-warm-green-800 hover:bg-warm-green-600/20'
             }`}
           >
             {f.label}
@@ -86,9 +86,9 @@ export function TallyTable({ rows }: Props) {
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200">
+      <div className="overflow-x-auto rounded-lg border border-warm-green-950/15">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50">
+          <thead className="bg-warm-green-cream">
             <tr>
               {col('name', 'Name')}
               {(roleFilter === 'all' || roleFilter === 'Lead') && col('lead_count', 'Lead')}
@@ -100,18 +100,21 @@ export function TallyTable({ rows }: Props) {
           </thead>
           <tbody>
             {sorted.map((row) => (
-              <tr key={row.id} className="border-t border-slate-100 hover:bg-slate-50">
-                <td className="px-4 py-2 font-medium text-slate-900">{row.name}</td>
+              <tr
+                key={row.id}
+                className="border-t border-warm-green-950/10 hover:bg-warm-green-cream"
+              >
+                <td className="px-4 py-2 font-medium text-warm-green-950">{row.name}</td>
                 {(roleFilter === 'all' || roleFilter === 'Lead') && (
-                  <td className="px-4 py-2 text-slate-600">{row.lead_count}</td>
+                  <td className="px-4 py-2 text-warm-green-800">{row.lead_count}</td>
                 )}
                 {(roleFilter === 'all' || roleFilter === 'BGV') && (
-                  <td className="px-4 py-2 text-slate-600">{row.bgv_count}</td>
+                  <td className="px-4 py-2 text-warm-green-800">{row.bgv_count}</td>
                 )}
                 {(roleFilter === 'all' || roleFilter === 'Instrumentalist') && (
-                  <td className="px-4 py-2 text-slate-600">{row.instrumentalist_count}</td>
+                  <td className="px-4 py-2 text-warm-green-800">{row.instrumentalist_count}</td>
                 )}
-                <td className="px-4 py-2 font-semibold text-slate-900">{row.total}</td>
+                <td className="px-4 py-2 font-semibold text-warm-green-950">{row.total}</td>
               </tr>
             ))}
           </tbody>

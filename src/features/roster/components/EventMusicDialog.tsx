@@ -95,13 +95,15 @@ export function EventMusicDialog({ event, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={`Songs and playlists for ${event.name}`}
-        className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl space-y-4"
+        className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl space-y-4"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Songs & Playlists — {event.name}</h2>
+          <h2 className="text-lg font-semibold text-warm-green-950">
+            Songs & Playlists — {event.name}
+          </h2>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600"
+            className="text-warm-green-800/50 hover:text-warm-green-800"
             aria-label="Close"
           >
             ✕
@@ -115,7 +117,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
             onClick={() => {
               setTab('songs')
             }}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === 'songs' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === 'songs' ? 'bg-warm-green-600 text-white' : 'bg-warm-green-600/10 text-warm-green-800 hover:bg-warm-green-600/20'}`}
           >
             Songs
           </button>
@@ -125,7 +127,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
             onClick={() => {
               setTab('playlists')
             }}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === 'playlists' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === 'playlists' ? 'bg-warm-green-600 text-white' : 'bg-warm-green-600/10 text-warm-green-800 hover:bg-warm-green-600/20'}`}
           >
             Playlists
           </button>
@@ -134,19 +136,21 @@ export function EventMusicDialog({ event, onClose }: Props) {
         {tab === 'songs' && (
           <div className="space-y-3" data-testid="event-songs-tab">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-slate-500">{eventSongs.length} attached to this event</p>
+              <p className="text-sm text-warm-green-800/70">
+                {eventSongs.length} attached to this event
+              </p>
               <button
                 onClick={() => {
                   setCreatingSong(true)
                 }}
-                className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                className="rounded-lg bg-warm-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-warm-green-800"
               >
                 + New Song
               </button>
             </div>
 
             {eventSongs.length === 0 && (
-              <p className="text-sm text-slate-500">No songs attached to this event yet.</p>
+              <p className="text-sm text-warm-green-800/70">No songs attached to this event yet.</p>
             )}
 
             <div className="space-y-2">
@@ -164,7 +168,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
               )}
             </div>
 
-            <div className="space-y-2 border-t border-slate-100 pt-3">
+            <div className="space-y-2 border-t border-warm-green-950/10 pt-3">
               <input
                 value={songQuery}
                 onChange={(e) => {
@@ -172,28 +176,30 @@ export function EventMusicDialog({ event, onClose }: Props) {
                 }}
                 placeholder="Search songs to add…"
                 aria-label="Search songs to add"
-                className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-sm placeholder:text-slate-400"
+                className="w-full rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm placeholder:text-warm-green-800/50"
               />
               {normalizedSongQuery && (
                 <div className="space-y-2">
                   {songResults.length === 0 && (
-                    <p className="text-sm text-slate-500">No matching songs.</p>
+                    <p className="text-sm text-warm-green-800/70">No matching songs.</p>
                   )}
                   {songResults.map((song) => (
                     <div
                       key={song.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                      className="flex items-center justify-between rounded-lg border border-warm-green-950/10 bg-warm-green-cream px-3 py-2"
                     >
                       <div>
-                        <p className="text-sm font-medium text-slate-900">{song.title}</p>
-                        {song.artist && <p className="text-xs text-slate-500">{song.artist}</p>}
+                        <p className="text-sm font-medium text-warm-green-950">{song.title}</p>
+                        {song.artist && (
+                          <p className="text-xs text-warm-green-800/70">{song.artist}</p>
+                        )}
                       </div>
                       <button
                         onClick={() => {
                           addSong.mutate(song.id)
                         }}
                         disabled={addSong.isPending}
-                        className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                        className="rounded-lg bg-warm-green-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
                       >
                         Add
                       </button>
@@ -207,10 +213,14 @@ export function EventMusicDialog({ event, onClose }: Props) {
 
         {tab === 'playlists' && (
           <div className="space-y-3" data-testid="event-playlists-tab">
-            <p className="text-sm text-slate-500">{eventPlaylists.length} attached to this event</p>
+            <p className="text-sm text-warm-green-800/70">
+              {eventPlaylists.length} attached to this event
+            </p>
 
             {eventPlaylists.length === 0 && (
-              <p className="text-sm text-slate-500">No playlists attached to this event yet.</p>
+              <p className="text-sm text-warm-green-800/70">
+                No playlists attached to this event yet.
+              </p>
             )}
 
             <div className="space-y-2">
@@ -222,7 +232,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
                 return (
                   <div
                     key={entry.playlist_id}
-                    className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                    className="rounded-lg border border-warm-green-950/10 bg-warm-green-cream px-3 py-2"
                   >
                     <div className="flex items-center justify-between">
                       <button
@@ -234,11 +244,11 @@ export function EventMusicDialog({ event, onClose }: Props) {
                         aria-label={`${expanded ? 'Collapse' : 'Expand'} ${name}`}
                         className="text-left"
                       >
-                        <p className="text-sm font-medium text-slate-900">
+                        <p className="text-sm font-medium text-warm-green-950">
                           {expanded ? '▾ ' : '▸ '}
                           {name}
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-warm-green-800/70">
                           {playlistSongs.length} {playlistSongs.length === 1 ? 'song' : 'songs'}
                         </p>
                       </button>
@@ -247,16 +257,18 @@ export function EventMusicDialog({ event, onClose }: Props) {
                           removePlaylist.mutate(entry.playlist_id)
                         }}
                         disabled={removePlaylist.isPending}
-                        className="rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
+                        className="rounded-lg bg-burgundy-900/10 px-2.5 py-1 text-xs font-medium text-burgundy-900 hover:bg-burgundy-900/15 disabled:opacity-50"
                       >
                         Remove
                       </button>
                     </div>
 
                     {expanded && (
-                      <div className="mt-2 space-y-1 border-t border-slate-200 pt-2">
+                      <div className="mt-2 space-y-1 border-t border-warm-green-950/15 pt-2">
                         {playlistSongs.length === 0 && (
-                          <p className="px-2 text-xs text-slate-500">No songs in this playlist.</p>
+                          <p className="px-2 text-xs text-warm-green-800/70">
+                            No songs in this playlist.
+                          </p>
                         )}
                         {playlistSongs.map((entrySong) => {
                           const song = songs.find((s) => s.id === entrySong.song_id)
@@ -264,9 +276,11 @@ export function EventMusicDialog({ event, onClose }: Props) {
                           const title = entrySong.songs?.title ?? song?.title ?? 'Unknown song'
                           const artist = entrySong.songs?.artist ?? song?.artist
                           const label = (
-                            <span className="text-sm text-slate-700">
+                            <span className="text-sm text-warm-green-800">
                               {title}
-                              {artist ? <span className="text-slate-400"> · {artist}</span> : null}
+                              {artist ? (
+                                <span className="text-warm-green-800/50"> · {artist}</span>
+                              ) : null}
                             </span>
                           )
                           return primaryLink ? (
@@ -292,7 +306,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
               })}
             </div>
 
-            <div className="space-y-2 border-t border-slate-100 pt-3">
+            <div className="space-y-2 border-t border-warm-green-950/10 pt-3">
               <input
                 value={playlistQuery}
                 onChange={(e) => {
@@ -300,21 +314,21 @@ export function EventMusicDialog({ event, onClose }: Props) {
                 }}
                 placeholder="Search playlists to add…"
                 aria-label="Search playlists to add"
-                className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-sm placeholder:text-slate-400"
+                className="w-full rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm placeholder:text-warm-green-800/50"
               />
               {normalizedPlaylistQuery && (
                 <div className="space-y-2">
                   {playlistResults.length === 0 && (
-                    <p className="text-sm text-slate-500">No matching playlists.</p>
+                    <p className="text-sm text-warm-green-800/70">No matching playlists.</p>
                   )}
                   {playlistResults.map((playlist) => (
                     <div
                       key={playlist.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                      className="flex items-center justify-between rounded-lg border border-warm-green-950/10 bg-warm-green-cream px-3 py-2"
                     >
                       <div>
-                        <p className="text-sm font-medium text-slate-900">{playlist.name}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-sm font-medium text-warm-green-950">{playlist.name}</p>
+                        <p className="text-xs text-warm-green-800/70">
                           {playlist.playlist_songs.length}{' '}
                           {playlist.playlist_songs.length === 1 ? 'song' : 'songs'}
                         </p>
@@ -324,7 +338,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
                           addPlaylist.mutate(playlist.id)
                         }}
                         disabled={addPlaylist.isPending}
-                        className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                        className="rounded-lg bg-warm-green-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
                       >
                         Add
                       </button>
@@ -334,7 +348,7 @@ export function EventMusicDialog({ event, onClose }: Props) {
               )}
             </div>
 
-            <div className="flex gap-2 border-t border-slate-100 pt-3">
+            <div className="flex gap-2 border-t border-warm-green-950/10 pt-3">
               <input
                 value={newPlaylistName}
                 onChange={(e) => {
@@ -342,12 +356,12 @@ export function EventMusicDialog({ event, onClose }: Props) {
                 }}
                 placeholder={defaultPlaylistName(playlists)}
                 aria-label="New playlist name"
-                className="flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-sm placeholder:text-slate-400"
+                className="flex-1 rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm placeholder:text-warm-green-800/50"
               />
               <button
                 onClick={handleCreatePlaylist}
                 disabled={createPlaylist.isPending}
-                className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="rounded-lg bg-warm-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
               >
                 + New Playlist
               </button>

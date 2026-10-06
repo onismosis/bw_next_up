@@ -8,8 +8,8 @@ export default function MemberBlockoutsPage() {
   const { data: blockouts = [], isLoading } = useMyBlockouts(volunteerId)
 
   if (session.status === 'loading') return null
-  if (session.status === 'guest') return <p className="text-slate-500">Not signed in.</p>
-  if (isLoading) return <p className="text-slate-500">Loading…</p>
+  if (session.status === 'guest') return <p className="text-warm-green-800/70">Not signed in.</p>
+  if (isLoading) return <p className="text-warm-green-800/70">Loading…</p>
 
   return <BlockoutList blockouts={blockouts} volunteerId={volunteerId} />
 }

@@ -51,18 +51,21 @@ export function CalendarView() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <button onClick={prevMonth} className="rounded p-1 hover:bg-slate-100">
+        <button onClick={prevMonth} className="rounded p-1 hover:bg-warm-green-600/10">
           ‹
         </button>
-        <h2 className="text-lg font-semibold text-slate-900">{monthLabel}</h2>
-        <button onClick={nextMonth} className="rounded p-1 hover:bg-slate-100">
+        <h2 className="text-lg font-semibold text-warm-green-950">{monthLabel}</h2>
+        <button onClick={nextMonth} className="rounded p-1 hover:bg-warm-green-600/10">
           ›
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-px bg-slate-200 rounded-lg overflow-hidden">
+      <div className="grid grid-cols-7 gap-px bg-warm-green-600/20 rounded-lg overflow-hidden">
         {dayLabels.map((d) => (
-          <div key={d} className="bg-slate-50 py-2 text-center text-xs font-medium text-slate-500">
+          <div
+            key={d}
+            className="bg-warm-green-cream py-2 text-center text-xs font-medium text-warm-green-800/70"
+          >
             {d}
           </div>
         ))}
@@ -79,7 +82,7 @@ export function CalendarView() {
           return (
             <div
               key={dateStr}
-              className="min-h-[80px] bg-white p-1 cursor-pointer hover:bg-slate-50"
+              className="min-h-[80px] bg-white p-1 cursor-pointer hover:bg-warm-green-cream"
               onClick={() => {
                 if (dayEvents.length > 0) {
                   setSelectedEvent(dayEvents[0] ?? null)
@@ -88,12 +91,12 @@ export function CalendarView() {
                 }
               }}
             >
-              <span className="text-sm text-slate-700">{day}</span>
+              <span className="text-sm text-warm-green-800">{day}</span>
               {dayEvents.map((e) => (
                 <button
                   type="button"
                   key={e.id}
-                  className="mt-1 block w-full rounded bg-blue-100 px-1 py-0.5 text-left text-xs text-blue-700 truncate"
+                  className="mt-1 block w-full rounded bg-warm-green-600/15 px-1 py-0.5 text-left text-xs text-warm-green-800 truncate"
                   onClick={(clickEvent) => {
                     clickEvent.stopPropagation()
                     setSelectedEvent(e)
@@ -175,7 +178,7 @@ function CreateEventDialog({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl space-y-4"
+        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
       >
         <h2 className="text-lg font-semibold">New Event — {date}</h2>
         <input
@@ -184,12 +187,12 @@ function CreateEventDialog({
             setName(e.target.value)
           }}
           placeholder="Event name"
-          className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
         />
         <div className="flex justify-end gap-2">
           <button
             onClick={onClose}
-            className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm text-warm-green-800 hover:bg-warm-green-cream"
           >
             Cancel
           </button>
@@ -197,7 +200,7 @@ function CreateEventDialog({
             onClick={() => {
               if (name.trim()) onCreate(name.trim())
             }}
-            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="rounded-lg bg-warm-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-warm-green-800"
           >
             Create
           </button>

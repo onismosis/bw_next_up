@@ -35,11 +35,11 @@ export function RoleToggle({ volunteer }: Props) {
       <button
         onClick={handleToggle}
         disabled={isPending}
-        className="text-xs text-slate-400 hover:text-slate-600 disabled:opacity-40"
+        className="text-xs text-warm-green-800/50 hover:text-warm-green-800 disabled:opacity-40"
       >
         {volunteer.role === 'admin' ? 'Make member' : 'Make admin'}
       </button>
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-burgundy-900">{error}</p>}
     </div>
   )
 }

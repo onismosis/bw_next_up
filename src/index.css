@@ -1,5 +1,62 @@
 @import 'tailwindcss';
 
+@theme {
+  /* Typography */
+  --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  --font-anton: 'Anton', sans-serif;
+  --font-playfair: 'Playfair Display', serif;
+  --font-spartan: 'League Spartan', sans-serif;
+  --font-playpen: 'Playpen Sans', cursive;
+
+  /* Core brand: warm greens (forest & lime) */
+  --color-warm-green-950: #112117;
+  --color-warm-green-800: #27422b;
+  --color-warm-green-600: #4b6538;
+  --color-warm-green-lime: #d2e637;
+  --color-warm-green-cream: #f0f3d3;
+
+  /* Core brand: cool greens (pine, teal & mint) */
+  --color-cool-pine-950: #0a1c1c;
+  --color-cool-pine-800: #0d4e47;
+  --color-cool-teal: #36b89e;
+  --color-cool-mint: #04e987;
+
+  /* Secondary: burgundy */
+  --color-burgundy-900: #651a27;
+  --color-burgundy-maroon: #691d24;
+  --color-brand-espresso: #1f1416;
+  --color-brand-slate-teal: #1a3b39;
+  --color-brand-peach: #f6dcce;
+  --color-brand-ash: #e3e3e3;
+  --color-brand-sage: #7c9595;
+  --color-brand-moss: #877c54;
+  --color-brand-muted-olive: #5e6437;
+
+  /* Complementary accents */
+  --color-accent-hunter: #13381b;
+  --color-accent-forest: #1d4a27;
+  --color-accent-ochre: #8c5913;
+  --color-accent-gold: #e59819;
+  --color-accent-warm-cream: #f1eed2;
+  --color-accent-sand: #f5efdb;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-warm-green-cream);
+    color: var(--color-warm-green-950);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-spartan);
+    letter-spacing: -0.02em;
+  }
+}
+
 :root {
   --ink-black: #050703;
   --deep-forest: #142609;
