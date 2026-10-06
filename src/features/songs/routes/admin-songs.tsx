@@ -10,18 +10,18 @@ export default function AdminSongsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-900">Songs</h1>
+        <h1 className="text-xl font-bold text-warm-green-950">Songs</h1>
         <button
           onClick={() => {
             setShowGrant(true)
           }}
-          className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          className="rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm text-warm-green-800 hover:bg-warm-green-cream"
         >
           Grant Editor
         </button>
       </div>
 
-      {isLoading && <p className="text-slate-500">Loading…</p>}
+      {isLoading && <p className="text-warm-green-800/70">Loading…</p>}
       <SongList songs={songs} canEdit={true} />
 
       {showGrant && (

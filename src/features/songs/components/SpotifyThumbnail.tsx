@@ -36,7 +36,7 @@ export function SpotifyThumbnail({ url, alt }: { url: string; alt: string }) {
       onError={() => {
         setFailed(true)
       }}
-      className="h-28 w-48 rounded-md border border-slate-200 object-cover"
+      className="h-28 w-48 rounded-lg border border-warm-green-950/15 object-cover"
     />
   )
 }

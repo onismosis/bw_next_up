@@ -53,7 +53,7 @@ export default function CallbackPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center">
-      <p className="text-slate-500">Signing you in…</p>
+      <p className="text-warm-green-800/70">Signing you in…</p>
     </div>
   )
 }

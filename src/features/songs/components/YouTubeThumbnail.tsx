@@ -17,7 +17,7 @@ export function YouTubeThumbnail({ url, alt }: { url: string; alt: string }) {
       onError={() => {
         setCandidateIndex((index) => index + 1)
       }}
-      className="h-28 w-48 rounded-md border border-slate-200 object-cover"
+      className="h-28 w-48 rounded-lg border border-warm-green-950/15 object-cover"
     />
   )
 }

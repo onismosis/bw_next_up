@@ -50,13 +50,15 @@ export function SongList({ songs, canEdit }: Props) {
           onClick={() => {
             setAdding(true)
           }}
-          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+          className="rounded-lg bg-warm-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-warm-green-800"
         >
           + Add Song
         </button>
       )}
 
-      {songs.length === 0 && <p className="text-sm text-slate-500">No songs in the list yet.</p>}
+      {songs.length === 0 && (
+        <p className="text-sm text-warm-green-800/70">No songs in the list yet.</p>
+      )}
 
       {songs.map((song) => (
         <SongCard

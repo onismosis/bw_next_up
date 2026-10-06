@@ -48,14 +48,14 @@ export function NotificationBell() {
         onClick={() => {
           setOpen(!open)
         }}
-        className="relative rounded-full p-1.5 text-slate-500 hover:bg-slate-100"
+        className="relative rounded-full p-1.5 text-warm-green-cream/80 hover:bg-white/10 hover:text-white"
         aria-label="Notifications"
         aria-expanded={open}
         aria-haspopup="dialog"
       >
         🔔
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-burgundy-900 text-xs font-bold text-white">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -65,15 +65,15 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-xl"
+          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-warm-green-950/15 bg-white shadow-xl"
         >
-          <div className="border-b border-slate-100 px-4 py-2">
-            <p className="text-sm font-semibold text-slate-900">Notifications</p>
+          <div className="border-b border-warm-green-950/10 px-4 py-2">
+            <p className="text-sm font-semibold text-warm-green-950">Notifications</p>
           </div>
 
           <div className="max-h-80 overflow-y-auto">
             {notifications.length === 0 ? (
-              <p className="p-4 text-sm text-slate-500">No notifications.</p>
+              <p className="p-4 text-sm text-warm-green-800/70">No notifications.</p>
             ) : (
               notifications.map((n) =>
                 n.type === 'assignment' && n.assignment_id != null ? (
@@ -87,19 +87,19 @@ export function NotificationBell() {
                 ) : (
                   <div
                     key={n.id}
-                    className={`border-b border-slate-50 px-4 py-3 ${n.read ? 'opacity-60' : ''}`}
+                    className={`border-b border-warm-green-950/5 px-4 py-3 ${n.read ? 'opacity-60' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-900">{n.title}</p>
-                        <p className="mt-0.5 text-xs text-slate-500">{n.message}</p>
+                        <p className="text-sm font-medium text-warm-green-950">{n.title}</p>
+                        <p className="mt-0.5 text-xs text-warm-green-800/70">{n.message}</p>
                       </div>
                       {!n.read && (
                         <button
                           onClick={() => {
                             markRead.mutate(n.id)
                           }}
-                          className="text-xs text-blue-600 hover:text-blue-700 flex-shrink-0"
+                          className="text-xs text-warm-green-600 hover:text-warm-green-800 flex-shrink-0"
                         >
                           Mark read
                         </button>

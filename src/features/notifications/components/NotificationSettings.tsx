@@ -28,11 +28,11 @@ export function NotificationSettings() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold text-slate-900">Notification Settings</h2>
+      <h2 className="text-lg font-semibold text-warm-green-950">Notification Settings</h2>
 
-      <div className="rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+      <div className="rounded-lg border border-warm-green-950/15 bg-white divide-y divide-warm-green-950/10">
         <label className="flex items-center justify-between px-4 py-3 cursor-pointer">
-          <span className="text-sm text-slate-700">Push notifications</span>
+          <span className="text-sm text-warm-green-800">Push notifications</span>
           <input
             type="checkbox"
             checked={settings?.enabled ?? false}
@@ -44,7 +44,7 @@ export function NotificationSettings() {
         </label>
 
         <label className="flex items-center justify-between px-4 py-3 cursor-pointer">
-          <span className="text-sm text-slate-700">Assignment notifications</span>
+          <span className="text-sm text-warm-green-800">Assignment notifications</span>
           <input
             type="checkbox"
             checked={settings?.notify_on_assignment ?? true}
@@ -57,7 +57,7 @@ export function NotificationSettings() {
 
         {isAdmin && (
           <label className="flex items-center justify-between px-4 py-3 cursor-pointer">
-            <span className="text-sm text-slate-700">Blockout alerts (admin)</span>
+            <span className="text-sm text-warm-green-800">Blockout alerts (admin)</span>
             <input
               type="checkbox"
               checked={settings?.notify_on_blockout ?? false}
@@ -70,13 +70,13 @@ export function NotificationSettings() {
         )}
 
         <div className="flex items-center justify-between px-4 py-3">
-          <span className="text-sm text-slate-700">Reminder lead time</span>
+          <span className="text-sm text-warm-green-800">Reminder lead time</span>
           <select
             value={settings?.reminder_time_minutes ?? 60}
             onChange={(e) => {
               upsert.mutate({ reminder_time_minutes: Number(e.target.value) })
             }}
-            className="rounded-md border border-slate-200 px-2 py-1 text-sm"
+            className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-sm"
           >
             <option value={30}>30 min</option>
             <option value={60}>1 hour</option>

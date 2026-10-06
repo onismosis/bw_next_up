@@ -97,22 +97,22 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
       >
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">
+        <h2 className="mb-4 text-lg font-semibold text-warm-green-950">
           {existing ? 'Edit Song' : 'Add Song'}
         </h2>
 
         <form onSubmit={(e) => void handleSubmit(submit)(e)} className="space-y-4">
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-700">Links</label>
+              <label className="text-sm font-medium text-warm-green-800">Links</label>
               <button
                 type="button"
                 onClick={() => {
                   append({ type: 'YouTube', url: '' })
                 }}
-                className="text-xs text-blue-600 hover:text-blue-700"
+                className="text-xs text-warm-green-600 hover:text-warm-green-800"
               >
                 + Add Link
               </button>
@@ -128,11 +128,11 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
                       type="url"
                       {...register(urlPath)}
                       placeholder="https://..."
-                      className="flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+                      className="flex-1 rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm"
                     />
                     <select
                       {...register(typePath)}
-                      className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                      className="rounded-lg border border-warm-green-950/15 px-2 py-1.5 text-sm"
                     >
                       {LINK_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -145,7 +145,7 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
                       onClick={() => {
                         remove(index)
                       }}
-                      className="text-slate-400 hover:text-red-500"
+                      className="text-warm-green-800/50 hover:text-burgundy-900"
                     >
                       ✕
                     </button>
@@ -153,59 +153,74 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
                 )
               })}
             </div>
-            {errors.links && <p className="mt-1 text-xs text-red-600">{errors.links.message}</p>}
+            {errors.links && (
+              <p className="mt-1 text-xs text-burgundy-900">{errors.links.message}</p>
+            )}
           </div>
 
           <div>
-            <label htmlFor="song-title" className="mb-1 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="song-title"
+              className="mb-1 block text-sm font-medium text-warm-green-800"
+            >
               Title *
             </label>
             <input
               id="song-title"
               type="text"
               {...register('title')}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
             />
-            {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
+            {errors.title && (
+              <p className="mt-1 text-xs text-burgundy-900">{errors.title.message}</p>
+            )}
           </div>
 
           <div>
-            <label htmlFor="song-artist" className="mb-1 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="song-artist"
+              className="mb-1 block text-sm font-medium text-warm-green-800"
+            >
               Artist
             </label>
             <input
               id="song-artist"
               type="text"
               {...register('artist')}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="song-lyrics" className="mb-1 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="song-lyrics"
+              className="mb-1 block text-sm font-medium text-warm-green-800"
+            >
               Lyrics
             </label>
             <textarea
               id="song-lyrics"
               {...register('lyrics')}
               rows={6}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm font-mono"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm font-mono"
             />
-            {errors.lyrics && <p className="mt-1 text-xs text-red-600">{errors.lyrics.message}</p>}
+            {errors.lyrics && (
+              <p className="mt-1 text-xs text-burgundy-900">{errors.lyrics.message}</p>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+              className="rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm text-warm-green-800 hover:bg-warm-green-cream"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-warm-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
             >
               Save
             </button>

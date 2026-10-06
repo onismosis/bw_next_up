@@ -21,10 +21,10 @@ export function MemberList({ volunteers }: Props) {
             onClick={() => {
               setView(v)
             }}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
               view === v
-                ? 'bg-blue-600 text-white'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                ? 'bg-warm-green-600 text-white'
+                : 'bg-white text-warm-green-800 border border-warm-green-950/15 hover:bg-warm-green-cream'
             }`}
           >
             {v === 'all' ? 'All' : v === 'part' ? 'By Part' : 'By Instrument'}
@@ -62,7 +62,7 @@ function ByPartView({ volunteers }: Props) {
       {Object.entries(groups).map(([part, members]) =>
         members.length > 0 ? (
           <div key={part}>
-            <h3 className="mb-2 text-sm font-semibold text-slate-500">
+            <h3 className="mb-2 text-sm font-semibold text-warm-green-800/70">
               {part} ({members.length})
             </h3>
             <div className="space-y-2">
@@ -98,7 +98,7 @@ function ByInstrumentView({ volunteers }: Props) {
       {Object.entries(groups).map(([inst, members]) =>
         members.length > 0 ? (
           <div key={inst}>
-            <h3 className="mb-2 text-sm font-semibold text-slate-500">
+            <h3 className="mb-2 text-sm font-semibold text-warm-green-800/70">
               {inst} ({members.length})
             </h3>
             <div className="space-y-2">

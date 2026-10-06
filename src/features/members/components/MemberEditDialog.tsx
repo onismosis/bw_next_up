@@ -62,18 +62,18 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
       >
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Edit {volunteer.name}</h2>
+        <h2 className="mb-4 text-lg font-semibold text-warm-green-950">Edit {volunteer.name}</h2>
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Vocal Part</label>
+            <label className="mb-1 block text-sm font-medium text-warm-green-800">Vocal Part</label>
             <select
               {...register('vocal_part', {
                 setValueAs: (value: string) => (value === '' ? null : value),
               })}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
             >
               <option value="">None</option>
               {VOCAL_PARTS.map((p) => (
@@ -83,15 +83,17 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
               ))}
             </select>
             {errors.vocal_part && (
-              <p className="mt-1 text-xs text-red-600">{errors.vocal_part.message}</p>
+              <p className="mt-1 text-xs text-burgundy-900">{errors.vocal_part.message}</p>
             )}
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Instruments</label>
+            <label className="mb-1 block text-sm font-medium text-warm-green-800">
+              Instruments
+            </label>
             <div className="grid grid-cols-2 gap-2">
               {INSTRUMENTS.map((inst) => (
-                <label key={inst} className="flex items-center gap-2 text-sm text-slate-700">
+                <label key={inst} className="flex items-center gap-2 text-sm text-warm-green-800">
                   <input type="checkbox" value={inst} {...register('instruments')} />
                   {inst}
                 </label>
@@ -100,14 +102,14 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Contact</label>
+            <label className="mb-1 block text-sm font-medium text-warm-green-800">Contact</label>
             <input
               type="text"
               {...register('contact')}
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
             />
             {errors.contact && (
-              <p className="mt-1 text-xs text-red-600">{errors.contact.message}</p>
+              <p className="mt-1 text-xs text-burgundy-900">{errors.contact.message}</p>
             )}
           </div>
 
@@ -115,14 +117,14 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+              className="rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm text-warm-green-800 hover:bg-warm-green-cream"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-warm-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
             >
               Save
             </button>

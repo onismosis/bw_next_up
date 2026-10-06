@@ -24,17 +24,21 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
 
   return (
     <div
-      className="rounded-lg border border-slate-200 bg-white p-4"
+      className="rounded-lg border border-warm-green-950/15 bg-white p-4"
       data-assignment-id={assignment.id}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-medium text-slate-900">{assignment.events?.name ?? 'Unknown event'}</p>
-          <p className="text-sm text-slate-500">
+          <p className="font-medium text-warm-green-950">
+            {assignment.events?.name ?? 'Unknown event'}
+          </p>
+          <p className="text-sm text-warm-green-800/70">
             {assignment.events?.date} · {assignment.role}
           </p>
           {assignment.status === 'declined' && assignment.response_reason && (
-            <p className="mt-0.5 text-xs italic text-red-500">“{assignment.response_reason}”</p>
+            <p className="mt-0.5 text-xs italic text-burgundy-900">
+              “{assignment.response_reason}”
+            </p>
           )}
         </div>
         <AssignmentStatusBadge status={assignment.status} />
@@ -48,7 +52,7 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
                 respondWith('accepted')
               }}
               disabled={respond.isPending}
-              className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              className="rounded-lg bg-cool-pine-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-cool-pine-950 disabled:opacity-50"
             >
               Accept
             </button>
@@ -57,7 +61,7 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
                 setDeclining(true)
               }}
               disabled={respond.isPending}
-              className="rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+              className="rounded-lg border border-burgundy-900/30 px-3 py-1.5 text-sm font-medium text-burgundy-900 hover:bg-burgundy-900/10 disabled:opacity-50"
             >
               Decline
             </button>
@@ -72,7 +76,7 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
                 rows={2}
                 placeholder="Reason for declining (optional)"
                 aria-label="Reason for declining"
-                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
               />
               <div className="flex justify-end gap-2">
                 <button
@@ -80,7 +84,7 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
                     setDeclining(false)
                     setReason('')
                   }}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm text-warm-green-800 hover:bg-warm-green-cream"
                 >
                   Cancel
                 </button>
@@ -89,7 +93,7 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
                     respondWith('declined', reason.trim() || undefined)
                   }}
                   disabled={respond.isPending}
-                  className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                  className="rounded-lg bg-burgundy-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-burgundy-maroon disabled:opacity-50"
                 >
                   Send decline
                 </button>
@@ -108,14 +112,14 @@ export default function MemberSchedulePage() {
   const { data: assignments = [], isLoading } = useMyAssignments(volunteerId)
 
   if (session.status === 'loading') return null
-  if (session.status === 'guest') return <p className="text-slate-500">Not signed in.</p>
+  if (session.status === 'guest') return <p className="text-warm-green-800/70">Not signed in.</p>
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-slate-900">My Schedule</h1>
-      {isLoading && <p className="text-slate-500">Loading…</p>}
+      <h1 className="text-xl font-bold text-warm-green-950">My Schedule</h1>
+      {isLoading && <p className="text-warm-green-800/70">Loading…</p>}
       {!isLoading && assignments.length === 0 && (
-        <p className="text-sm text-slate-500">No upcoming assignments.</p>
+        <p className="text-sm text-warm-green-800/70">No upcoming assignments.</p>
       )}
       <div className="space-y-2">
         {assignments.map((a) => (

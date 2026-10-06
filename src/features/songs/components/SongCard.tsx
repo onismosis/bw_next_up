@@ -15,10 +15,10 @@ interface Props {
 }
 
 const LINK_COLORS: Record<string, string> = {
-  Spotify: 'bg-green-100 text-green-700',
-  YouTube: 'bg-red-100 text-red-700',
-  'Apple Music': 'bg-pink-100 text-pink-700',
-  Other: 'bg-slate-100 text-slate-700',
+  Spotify: 'bg-cool-teal/20 text-cool-pine-800',
+  YouTube: 'bg-burgundy-900/15 text-burgundy-900',
+  'Apple Music': 'bg-burgundy-900/15 text-burgundy-900',
+  Other: 'bg-warm-green-600/10 text-warm-green-800',
 }
 
 export function SongCard({
@@ -44,8 +44,10 @@ export function SongCard({
 
   return (
     <div
-      className={`rounded-lg border border-slate-200 bg-white p-4 space-y-2 ${
-        primaryLink ? 'cursor-pointer transition hover:border-slate-300 hover:shadow-sm' : ''
+      className={`rounded-lg border border-warm-green-950/15 bg-white p-4 space-y-2 ${
+        primaryLink
+          ? 'cursor-pointer transition hover:border-warm-green-950/25 hover:shadow-sm'
+          : ''
       }`}
       role={primaryLink ? 'link' : undefined}
       tabIndex={primaryLink ? 0 : undefined}
@@ -72,8 +74,8 @@ export function SongCard({
             )
           )}
           <div>
-            <p className="font-semibold text-slate-900">{song.title}</p>
-            {song.artist && <p className="text-sm text-slate-500">{song.artist}</p>}
+            <p className="font-semibold text-warm-green-950">{song.title}</p>
+            {song.artist && <p className="text-sm text-warm-green-800/70">{song.artist}</p>}
           </div>
         </div>
         {hasActions && (
@@ -84,7 +86,7 @@ export function SongCard({
                   event.stopPropagation()
                   onEdit()
                 }}
-                className="text-sm text-blue-600 hover:text-blue-700"
+                className="text-sm text-warm-green-600 hover:text-warm-green-800"
               >
                 Edit
               </button>
@@ -95,7 +97,7 @@ export function SongCard({
                   event.stopPropagation()
                   onDelete()
                 }}
-                className="text-sm text-red-500 hover:text-red-700"
+                className="text-sm text-burgundy-900 hover:text-burgundy-900"
               >
                 Delete
               </button>
@@ -106,7 +108,7 @@ export function SongCard({
                   event.stopPropagation()
                   onRemove()
                 }}
-                className="text-sm text-red-500 hover:text-red-700"
+                className="text-sm text-burgundy-900 hover:text-burgundy-900"
               >
                 {removeLabel ?? 'Remove'}
               </button>
@@ -141,12 +143,12 @@ export function SongCard({
               event.stopPropagation()
               setShowLyrics(!showLyrics)
             }}
-            className="text-sm text-slate-500 hover:text-slate-700"
+            className="text-sm text-warm-green-800/70 hover:text-warm-green-800"
           >
             {showLyrics ? '▼ Hide Lyrics' : '▶ Show Lyrics'}
           </button>
           {showLyrics && (
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-warm-green-800">
               {song.lyrics}
             </p>
           )}

@@ -84,22 +84,22 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
       <div
         role="dialog"
         aria-modal="true"
-        className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-xl bg-white shadow-xl"
+        className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-          <h2 className="font-semibold text-slate-900">Assign Volunteer — {event.name}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+        <div className="flex items-center justify-between border-b border-warm-green-950/15 px-4 py-3">
+          <h2 className="font-semibold text-warm-green-950">Assign Volunteer — {event.name}</h2>
+          <button onClick={onClose} className="text-warm-green-800/50 hover:text-warm-green-800">
             ✕
           </button>
         </div>
 
-        <div className="flex gap-4 border-b border-slate-100 px-4 py-3">
+        <div className="flex gap-4 border-b border-warm-green-950/10 px-4 py-3">
           <select
             value={partFilter}
             onChange={(e) => {
               setPartFilter(e.target.value as VocalPart | '')
             }}
-            className="rounded-md border border-slate-200 px-2 py-1 text-sm"
+            className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-sm"
           >
             <option value="">All Parts</option>
             {VOCAL_PARTS.map((p) => (
@@ -114,7 +114,7 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
             onChange={(e) => {
               setInstrFilter(e.target.value as Instrument | '')
             }}
-            className="rounded-md border border-slate-200 px-2 py-1 text-sm"
+            className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-sm"
           >
             <option value="">All Instruments</option>
             {INSTRUMENTS.map((i) => (
@@ -126,7 +126,7 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
 
           <div className="flex gap-2 ml-auto">
             {ASSIGNMENT_ROLES.map((r) => (
-              <label key={r} className="flex items-center gap-1 text-sm text-slate-700">
+              <label key={r} className="flex items-center gap-1 text-sm text-warm-green-800">
                 <input
                   type="radio"
                   name="role"
@@ -144,7 +144,7 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
 
         <div className="flex-1 overflow-y-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
+            <thead className="bg-warm-green-cream text-xs text-warm-green-800/70">
               <tr>
                 <th className="px-4 py-2 text-left">Name</th>
                 <th className="px-4 py-2 text-left">Part</th>
@@ -185,9 +185,9 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl space-y-4"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-warm-green-800">
               <strong>{pendingVolunteer.name}</strong> has a blockout on this date. Assign anyway?
             </p>
             <div className="flex justify-end gap-2">
@@ -196,7 +196,7 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
                   setConfirmConflict(false)
                   setPendingVolunteer(null)
                 }}
-                className="rounded-md border border-slate-200 px-4 py-2 text-sm text-slate-600"
+                className="rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm text-warm-green-800"
               >
                 Cancel
               </button>
@@ -205,7 +205,7 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
                   setConfirmConflict(false)
                   doAssign(pendingVolunteer.id)
                 }}
-                className="rounded-md bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600"
+                className="rounded-lg bg-accent-ochre px-4 py-2 text-sm font-medium text-white hover:bg-accent-ochre"
               >
                 Assign anyway
               </button>
@@ -232,23 +232,23 @@ function VolunteerRow({
   const conflict = isConflict(blockouts, eventDate)
 
   return (
-    <tr className={`border-t border-slate-100 ${conflict ? 'bg-orange-50' : ''}`}>
+    <tr className={`border-t border-warm-green-950/10 ${conflict ? 'bg-accent-ochre/15' : ''}`}>
       <td className="px-4 py-2">
-        <span className={conflict ? 'text-orange-700' : 'text-slate-900'}>
+        <span className={conflict ? 'text-accent-ochre' : 'text-warm-green-950'}>
           {volunteer.name} {conflict ? '⚠️' : ''}
         </span>
       </td>
-      <td className="px-4 py-2 text-slate-500">{volunteer.vocal_part ?? '—'}</td>
-      <td className="px-4 py-2 text-slate-500">
+      <td className="px-4 py-2 text-warm-green-800/70">{volunteer.vocal_part ?? '—'}</td>
+      <td className="px-4 py-2 text-warm-green-800/70">
         {volunteer.instruments.length > 0 ? volunteer.instruments.join(', ') : '—'}
       </td>
       <td className="px-4 py-2 text-right">
         {alreadyAssigned ? (
-          <span className="text-xs text-slate-400">Assigned</span>
+          <span className="text-xs text-warm-green-800/50">Assigned</span>
         ) : isPending ? (
-          <span className="text-xs text-slate-500">Checking availability...</span>
+          <span className="text-xs text-warm-green-800/70">Checking availability...</span>
         ) : isError ? (
-          <div className="text-xs text-red-600">
+          <div className="text-xs text-burgundy-900">
             <p>Availability unavailable</p>
             <button
               onClick={() => {
@@ -264,7 +264,7 @@ function VolunteerRow({
             onClick={() => {
               onAssign(conflict)
             }}
-            className="rounded bg-blue-600 px-2 py-1 text-xs font-medium text-white hover:bg-blue-700"
+            className="rounded bg-warm-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-warm-green-800"
           >
             Assign
           </button>

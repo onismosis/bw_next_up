@@ -44,15 +44,15 @@ export function EventDetailPanel({ event, onClose }: Props) {
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md border-l border-slate-200 bg-white shadow-xl flex flex-col"
+        className="w-full max-w-md border-l border-warm-green-950/15 bg-white shadow-xl flex flex-col"
         onClick={(e) => {
           e.stopPropagation()
         }}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <div className="flex items-center justify-between border-b border-warm-green-950/15 px-4 py-3">
           <div>
-            <h2 className="font-semibold text-slate-900">{event.name}</h2>
-            <p className="text-sm text-slate-500">{event.date}</p>
+            <h2 className="font-semibold text-warm-green-950">{event.name}</h2>
+            <p className="text-sm text-warm-green-800/70">{event.date}</p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -71,31 +71,31 @@ export function EventDetailPanel({ event, onClose }: Props) {
                 })
               }}
               disabled={deleteEvent.isPending}
-              className="text-xs text-red-400 hover:text-red-600 disabled:opacity-40"
+              className="text-xs text-burgundy-900/80 hover:text-burgundy-900 disabled:opacity-40"
             >
               Delete Event
             </button>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+            <button onClick={onClose} className="text-warm-green-800/50 hover:text-warm-green-800">
               ✕
             </button>
           </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-2">
-          {isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+          {isLoading && <p className="text-sm text-warm-green-800/70">Loading…</p>}
           {!isLoading && assignments.length === 0 && (
-            <p className="text-sm text-slate-500">No volunteers assigned yet.</p>
+            <p className="text-sm text-warm-green-800/70">No volunteers assigned yet.</p>
           )}
           {assignments.map((a) => (
             <div
               key={a.id}
-              className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+              className="flex items-center justify-between rounded-lg border border-warm-green-950/10 bg-warm-green-cream px-3 py-2"
             >
               <div>
-                <p className="text-sm font-medium text-slate-900">{a.volunteers.name}</p>
-                <p className="text-xs text-slate-500">{a.role}</p>
+                <p className="text-sm font-medium text-warm-green-950">{a.volunteers.name}</p>
+                <p className="text-xs text-warm-green-800/70">{a.role}</p>
                 {a.status === 'declined' && a.response_reason && (
-                  <p className="mt-0.5 text-xs italic text-red-500">“{a.response_reason}”</p>
+                  <p className="mt-0.5 text-xs italic text-burgundy-900">“{a.response_reason}”</p>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -108,7 +108,7 @@ export function EventDetailPanel({ event, onClose }: Props) {
                     deleteAssignment.mutate(a.id)
                   }}
                   disabled={deleteAssignment.isPending}
-                  className="text-xs text-red-400 hover:text-red-600 disabled:opacity-40"
+                  className="text-xs text-burgundy-900/80 hover:text-burgundy-900 disabled:opacity-40"
                 >
                   Remove
                 </button>
@@ -117,12 +117,12 @@ export function EventDetailPanel({ event, onClose }: Props) {
           ))}
         </div>
 
-        <div className="border-t border-slate-200 p-4 space-y-2">
+        <div className="border-t border-warm-green-950/15 p-4 space-y-2">
           <button
             onClick={() => {
               setAssigning(true)
             }}
-            className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="w-full rounded-lg bg-warm-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-warm-green-800"
           >
             + Assign Volunteer
           </button>
@@ -130,7 +130,7 @@ export function EventDetailPanel({ event, onClose }: Props) {
             onClick={() => {
               setManagingMusic(true)
             }}
-            className="w-full rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="w-full rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm font-medium text-warm-green-800 hover:bg-warm-green-cream"
           >
             🎵 Songs &amp; Playlists
           </button>

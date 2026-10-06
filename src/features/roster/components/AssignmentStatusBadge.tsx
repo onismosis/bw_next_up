@@ -7,9 +7,9 @@ const STATUS_LABELS: Record<AssignmentStatus, string> = {
 }
 
 const STATUS_STYLES: Record<AssignmentStatus, string> = {
-  pending: 'bg-amber-100 text-amber-700',
-  accepted: 'bg-green-100 text-green-700',
-  declined: 'bg-red-100 text-red-700',
+  pending: 'bg-accent-gold/25 text-accent-ochre',
+  accepted: 'bg-cool-teal/20 text-cool-pine-800',
+  declined: 'bg-burgundy-900/15 text-burgundy-900',
 }
 
 export function AssignmentStatusBadge({ status }: { status: AssignmentStatus }) {

@@ -13,16 +13,16 @@ export function DateRangePicker({ startDate, endDate, onChange }: Props) {
         onChange={(e) => {
           onChange(e.target.value, endDate)
         }}
-        className="rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+        className="rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm"
       />
-      <span className="text-slate-400">→</span>
+      <span className="text-warm-green-800/50">→</span>
       <input
         type="date"
         value={endDate}
         onChange={(e) => {
           onChange(startDate, e.target.value)
         }}
-        className="rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+        className="rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm"
       />
     </div>
   )

@@ -20,12 +20,14 @@ export function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <nav className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-warm-green-cream">
+      <nav className="border-b border-warm-green-950 bg-warm-green-950">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <div className="flex items-center gap-2">
             <img src={upNextLogo} alt="BW Next Up logo" className="h-8 w-auto" />
-            <span className="font-bold text-slate-900">BW Next Up</span>
+            <span className="font-spartan text-lg font-bold uppercase tracking-tight text-white">
+              BW Next Up
+            </span>
           </div>
           <div className="order-3 w-full overflow-x-auto md:order-none md:w-auto md:overflow-visible">
             <div className="flex min-w-max gap-4 pr-2">
@@ -34,7 +36,7 @@ export function AdminLayout() {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `text-sm font-medium ${isActive ? 'text-blue-600' : 'text-slate-600 hover:text-slate-900'}`
+                    `text-sm font-medium ${isActive ? 'text-warm-green-lime' : 'text-warm-green-cream/80 hover:text-white'}`
                   }
                 >
                   {item.label}
@@ -46,13 +48,13 @@ export function AdminLayout() {
             {isInstallable && (
               <button
                 onClick={() => void prompt()}
-                className="text-sm text-slate-500 hover:text-slate-700"
+                className="text-sm text-warm-green-cream/70 hover:text-white"
               >
                 Install App
               </button>
             )}
             <NotificationBell />
-            <button onClick={signOut} className="text-sm text-slate-500 hover:text-slate-700">
+            <button onClick={signOut} className="text-sm text-warm-green-cream/70 hover:text-white">
               Sign out
             </button>
           </div>
