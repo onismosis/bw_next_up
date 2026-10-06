@@ -28,6 +28,11 @@ export async function promoteToAdmin(id: number): Promise<void> {
   if (error) throw error
 }
 
+export async function deleteVolunteer(id: number): Promise<void> {
+  const { error } = await supabase.from('volunteers').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function demoteToMember(id: number): Promise<void> {
   const { error } = await supabase.from('volunteers').update({ role: 'member' }).eq('id', id)
   if (error) throw error
