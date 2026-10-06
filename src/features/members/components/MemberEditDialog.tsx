@@ -22,7 +22,7 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
   } = useForm({
     resolver: zodResolver(MemberUpdateSchema),
     defaultValues: {
-      vocal_part: volunteer.vocal_part ?? undefined,
+      vocal_parts: (volunteer.vocal_parts as MemberUpdateValues['vocal_parts']) ?? [],
       instruments: (volunteer.instruments as MemberUpdateValues['instruments']) ?? [],
       contact: volunteer.contact ?? '',
     },
@@ -31,7 +31,7 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
   const onSubmit = (data: MemberUpdateValues) => {
     // exactOptionalPropertyTypes: only send fields the form actually set.
     const patch: Omit<Updates<'volunteers'>, 'id'> = {}
-    if (data.vocal_part !== undefined) patch.vocal_part = data.vocal_part
+    if (data.vocal_parts !== undefined) patch.vocal_parts = data.vocal_parts
     if (data.instruments !== undefined) patch.instruments = data.instruments
     if (data.contact !== undefined) patch.contact = data.contact
     mutate({ id: volunteer.id, patch }, { onSuccess: onClose })
@@ -68,22 +68,19 @@ export function MemberEditDialog({ volunteer, onClose }: Props) {
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-warm-green-800">Vocal Part</label>
-            <select
-              {...register('vocal_part', {
-                setValueAs: (value: string) => (value === '' ? null : value),
-              })}
-              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
-            >
-              <option value="">None</option>
-              {VOCAL_PARTS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
+            <label className="mb-1 block text-sm font-medium text-warm-green-800">
+              Vocal Parts
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {VOCAL_PARTS.map((part) => (
+                <label key={part} className="flex items-center gap-2 text-sm text-warm-green-800">
+                  <input type="checkbox" value={part} {...register('vocal_parts')} />
+                  {part}
+                </label>
               ))}
-            </select>
-            {errors.vocal_part && (
-              <p className="mt-1 text-xs text-burgundy-900">{errors.vocal_part.message}</p>
+            </div>
+            {errors.vocal_parts && (
+              <p className="mt-1 text-xs text-burgundy-900">{errors.vocal_parts.message}</p>
             )}
           </div>
 

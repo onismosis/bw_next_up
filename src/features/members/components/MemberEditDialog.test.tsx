@@ -22,7 +22,7 @@ const volunteer: Volunteer = {
   email: 'alex@example.test',
   avatar_url: null,
   role: 'member',
-  vocal_part: null,
+  vocal_parts: [],
   instruments: [],
   contact: null,
   song_editor_granted_until: null,
@@ -71,7 +71,7 @@ describe('member profile editing', () => {
 
     await waitFor(() => {
       expect(updateVolunteer).toHaveBeenCalledWith(volunteer.id, {
-        vocal_part: null,
+        vocal_parts: [],
         instruments: ['Keyboard'],
         contact: '555-0100',
       })
@@ -84,14 +84,19 @@ describe('member profile editing', () => {
 
   it('clears an existing vocal part without losing instruments or contact', async () => {
     const user = userEvent.setup()
-    renderEditor({ ...volunteer, vocal_part: 'Alto', instruments: ['Bass'], contact: '555-0101' })
+    renderEditor({
+      ...volunteer,
+      vocal_parts: ['Alto'],
+      instruments: ['Bass'],
+      contact: '555-0101',
+    })
 
-    await user.selectOptions(screen.getByRole('combobox'), '')
+    await user.click(screen.getByRole('checkbox', { name: 'Alto' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
       expect(updateVolunteer).toHaveBeenCalledWith(volunteer.id, {
-        vocal_part: null,
+        vocal_parts: [],
         instruments: ['Bass'],
         contact: '555-0101',
       })
@@ -101,17 +106,17 @@ describe('member profile editing', () => {
     })
   })
 
-  it('still saves a valid vocal part and removes all instrument tags', async () => {
+  it('supports selecting multiple vocal parts and removes all instrument tags', async () => {
     const user = userEvent.setup()
-    renderEditor({ ...volunteer, vocal_part: 'Alto', instruments: ['Bass'] })
+    renderEditor({ ...volunteer, vocal_parts: ['Alto'], instruments: ['Bass'] })
 
-    await user.selectOptions(screen.getByRole('combobox'), 'Tenor')
+    await user.click(screen.getByRole('checkbox', { name: 'Tenor' }))
     await user.click(screen.getByRole('checkbox', { name: 'Bass' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
       expect(updateVolunteer).toHaveBeenCalledWith(volunteer.id, {
-        vocal_part: 'Tenor',
+        vocal_parts: ['Alto', 'Tenor'],
         instruments: [],
         contact: '',
       })
@@ -123,7 +128,7 @@ describe('member profile editing', () => {
 
   it('still rejects contact details longer than 200 characters', async () => {
     const user = userEvent.setup()
-    renderEditor({ ...volunteer, vocal_part: 'Alto' })
+    renderEditor({ ...volunteer, vocal_parts: ['Alto'] })
 
     await user.type(screen.getByRole('textbox'), 'x'.repeat(201))
     await user.click(screen.getByRole('button', { name: 'Save' }))

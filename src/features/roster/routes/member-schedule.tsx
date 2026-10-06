@@ -34,6 +34,8 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
           </p>
           <p className="text-sm text-warm-green-800/70">
             {assignment.events?.date} · {assignment.role}
+            {assignment.part ? ` · ${assignment.part}` : ''}
+            {assignment.instrument ? ` · ${assignment.instrument}` : ''}
           </p>
           {assignment.status === 'declined' && assignment.response_reason && (
             <p className="mt-0.5 text-xs italic text-burgundy-900">

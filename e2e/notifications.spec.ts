@@ -20,7 +20,7 @@ const bandmate = {
   auth_id: 'auth-bandmate',
   name: 'Sam Strings',
   email: 'sam@example.com',
-  vocal_part: null,
+  vocal_parts: [],
   instruments: ['Violin'],
 }
 

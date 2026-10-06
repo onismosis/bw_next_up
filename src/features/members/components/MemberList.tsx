@@ -53,8 +53,13 @@ function ByPartView({ volunteers }: Props) {
   }
 
   for (const v of volunteers) {
-    const key = v.vocal_part ?? 'Unassigned'
-    ;(groups[key] ??= []).push(v)
+    if (v.vocal_parts.length === 0) {
+      groups.Unassigned?.push(v)
+      continue
+    }
+    for (const part of v.vocal_parts) {
+      ;(groups[part] ??= []).push(v)
+    }
   }
 
   return (

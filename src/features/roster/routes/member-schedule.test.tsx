@@ -56,6 +56,8 @@ function makeAssignment(
     event_id: event.id,
     volunteer_id: 7,
     role: 'BGV' as const,
+    part: null,
+    instrument: null,
     status: 'pending' as AssignmentStatus,
     response_reason: null,
     created_at: '2026-09-30T00:00:00Z',

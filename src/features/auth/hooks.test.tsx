@@ -34,7 +34,7 @@ const volunteer: Volunteer = {
   email: 'alex@example.test',
   avatar_url: null,
   role: 'member',
-  vocal_part: null,
+  vocal_parts: [],
   instruments: [],
   contact: null,
   song_editor_granted_until: null,

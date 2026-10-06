@@ -8,10 +8,10 @@ export type NotificationSettings = Tables<'notification_settings'>
 export interface AssignmentDetail {
   assignment: Tables<'assignments'> & {
     events: { id: number; date: string; name: string } | null
-    volunteers: { name: string; vocal_part: string | null; instruments: string[] } | null
+    volunteers: { name: string; vocal_parts: string[]; instruments: string[] } | null
   }
   squad: (Tables<'assignments'> & {
-    volunteers: { name: string; vocal_part: string | null; instruments: string[] } | null
+    volunteers: { name: string; vocal_parts: string[]; instruments: string[] } | null
   })[]
 }
 
@@ -22,7 +22,7 @@ export interface AssignmentDetail {
 export async function getAssignmentDetail(assignmentId: number): Promise<AssignmentDetail> {
   const { data, error } = await supabase
     .from('assignments')
-    .select('*, events(id, date, name), volunteers(name, vocal_part, instruments)')
+    .select('*, events(id, date, name), volunteers(name, vocal_parts, instruments)')
     .eq('id', assignmentId)
     .maybeSingle()
   if (error) throw error
@@ -31,7 +31,7 @@ export async function getAssignmentDetail(assignmentId: number): Promise<Assignm
 
   const { data: squad, error: squadError } = await supabase
     .from('assignments')
-    .select('*, volunteers(name, vocal_part, instruments)')
+    .select('*, volunteers(name, vocal_parts, instruments)')
     .eq('event_id', assignment.event_id)
     .order('id')
   if (squadError) throw squadError

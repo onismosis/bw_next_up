@@ -4,8 +4,15 @@ import { useRespondToAssignment } from '@/features/roster/hooks'
 import type { NotificationLogEntry } from '../api'
 import { useAssignmentDetail } from '../hooks'
 
-function describePart(vocalPart: string | null, instruments: string[]): string {
-  if (vocalPart) return vocalPart
+function describePart(
+  part: string | null,
+  instrument: string | null,
+  vocalParts: string[],
+  instruments: string[],
+): string {
+  if (part) return part
+  if (instrument) return instrument
+  if (vocalParts.length > 0) return vocalParts.join(', ')
   if (instruments.length > 0) return instruments.join(', ')
   return 'Part to be confirmed'
 }
@@ -35,7 +42,9 @@ export function AssignmentNotification({ notification, onMarkRead, onDelete }: P
 
   const { assignment, squad } = detail
   const myPart = describePart(
-    assignment.volunteers?.vocal_part ?? null,
+    assignment.part,
+    assignment.instrument,
+    assignment.volunteers?.vocal_parts ?? [],
     assignment.volunteers?.instruments ?? [],
   )
 
@@ -84,7 +93,9 @@ export function AssignmentNotification({ notification, onMarkRead, onDelete }: P
                 <li key={member.id}>
                   {member.volunteers?.name ?? 'Unknown'} — {member.role} ·{' '}
                   {describePart(
-                    member.volunteers?.vocal_part ?? null,
+                    member.part,
+                    member.instrument,
+                    member.volunteers?.vocal_parts ?? [],
                     member.volunteers?.instruments ?? [],
                   )}
                 </li>
