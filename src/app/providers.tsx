@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { RouterProvider } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
 import { useInitAuth } from '@/features/auth/hooks'
 import { queryClient } from '@/lib/queryClient'
 import { OfflineBanner } from '@/shared/ui/OfflineBanner'
@@ -34,6 +35,7 @@ export function AppProviders() {
       <ErrorToast />
       <UpdateToast />
       <RouterProvider router={router} />
+      <Analytics />
     </>
   )
 }
