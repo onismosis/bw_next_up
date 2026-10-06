@@ -83,7 +83,11 @@ function renderCard(notificationEntry = notification, seededDetail: typeof detai
   }
   return render(
     <QueryClientProvider client={queryClient}>
-      <AssignmentNotification notification={notificationEntry} onMarkRead={vi.fn()} />
+      <AssignmentNotification
+        notification={notificationEntry}
+        onMarkRead={vi.fn()}
+        onDelete={vi.fn()}
+      />
     </QueryClientProvider>,
   )
 }
@@ -120,6 +124,27 @@ describe('assignment notification card', () => {
     expect(await screen.findByRole('button', { name: 'Accept' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
     expect(screen.getByText('Pending')).toBeTruthy()
+  })
+
+  it('deletes the notification when the delete action is used', async () => {
+    const user = userEvent.setup()
+    const onDelete = vi.fn()
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    })
+    queryClient.setQueryData(queryKeys.assignments.byId(11), detail)
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AssignmentNotification
+          notification={notification}
+          onMarkRead={vi.fn()}
+          onDelete={onDelete}
+        />
+      </QueryClientProvider>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: /Delete/ }))
+    expect(onDelete).toHaveBeenCalledOnce()
   })
 
   it('responds with accepted straight from the notification', async () => {
@@ -168,7 +193,11 @@ describe('assignment notification card', () => {
     })
     render(
       <QueryClientProvider client={queryClient}>
-        <AssignmentNotification notification={notification} onMarkRead={vi.fn()} />
+        <AssignmentNotification
+          notification={notification}
+          onMarkRead={vi.fn()}
+          onDelete={vi.fn()}
+        />
       </QueryClientProvider>,
     )
 

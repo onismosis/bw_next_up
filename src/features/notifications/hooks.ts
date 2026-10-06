@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/queryKeys'
 import { supabase, type Tables } from '@/lib/supabase'
 import {
+  deleteNotification,
+  deletePastEventNotifications,
   getAssignmentDetail,
   getNotificationLog,
   getNotificationSettings,
@@ -21,7 +23,10 @@ export function useAssignmentDetail(assignmentId: number) {
 export function useNotificationLog(volunteerId: number) {
   return useQuery({
     queryKey: queryKeys.notifications.log(volunteerId),
-    queryFn: () => getNotificationLog(volunteerId),
+    queryFn: async () => {
+      await deletePastEventNotifications(volunteerId)
+      return getNotificationLog(volunteerId)
+    },
     enabled: volunteerId > 0,
   })
 }
@@ -38,6 +43,16 @@ export function useMarkAsRead(volunteerId: number) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: markAsRead,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.notifications.log(volunteerId) })
+    },
+  })
+}
+
+export function useDeleteNotification(volunteerId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: deleteNotification,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.notifications.log(volunteerId) })
     },

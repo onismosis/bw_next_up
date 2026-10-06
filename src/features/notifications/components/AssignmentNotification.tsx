@@ -13,9 +13,10 @@ function describePart(vocalPart: string | null, instruments: string[]): string {
 interface Props {
   notification: NotificationLogEntry
   onMarkRead: () => void
+  onDelete: () => void
 }
 
-export function AssignmentNotification({ notification, onMarkRead }: Props) {
+export function AssignmentNotification({ notification, onMarkRead, onDelete }: Props) {
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
   const assignmentId = notification.assignment_id ?? 0
@@ -105,6 +106,13 @@ export function AssignmentNotification({ notification, onMarkRead }: Props) {
               Mark read
             </button>
           )}
+          <button
+            onClick={onDelete}
+            aria-label={`Delete notification: ${notification.title}`}
+            className="text-xs text-burgundy-900/70 hover:text-burgundy-900"
+          >
+            Delete
+          </button>
         </div>
       </div>
 

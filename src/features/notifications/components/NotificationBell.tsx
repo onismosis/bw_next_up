@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
-import { useMarkAsRead, useNotificationLog, useNotificationRealtime } from '../hooks'
+import {
+  useDeleteNotification,
+  useMarkAsRead,
+  useNotificationLog,
+  useNotificationRealtime,
+} from '../hooks'
 import { AssignmentNotification } from './AssignmentNotification'
 
 export function NotificationBell() {
@@ -11,6 +16,7 @@ export function NotificationBell() {
 
   const { data: notifications = [] } = useNotificationLog(volunteerId)
   const markRead = useMarkAsRead(volunteerId)
+  const deleteNotification = useDeleteNotification(volunteerId)
   useNotificationRealtime(volunteerId)
 
   const unreadCount = notifications.filter((n) => !n.read).length
@@ -83,6 +89,9 @@ export function NotificationBell() {
                     onMarkRead={() => {
                       markRead.mutate(n.id)
                     }}
+                    onDelete={() => {
+                      deleteNotification.mutate(n.id)
+                    }}
                   />
                 ) : (
                   <div
@@ -94,16 +103,28 @@ export function NotificationBell() {
                         <p className="text-sm font-medium text-warm-green-950">{n.title}</p>
                         <p className="mt-0.5 text-xs text-warm-green-800/70">{n.message}</p>
                       </div>
-                      {!n.read && (
+                      <div className="flex flex-shrink-0 flex-col items-end gap-1">
+                        {!n.read && (
+                          <button
+                            onClick={() => {
+                              markRead.mutate(n.id)
+                            }}
+                            className="text-xs text-warm-green-600 hover:text-warm-green-800"
+                          >
+                            Mark read
+                          </button>
+                        )}
                         <button
                           onClick={() => {
-                            markRead.mutate(n.id)
+                            deleteNotification.mutate(n.id)
                           }}
-                          className="text-xs text-warm-green-600 hover:text-warm-green-800 flex-shrink-0"
+                          disabled={deleteNotification.isPending}
+                          aria-label={`Delete notification: ${n.title}`}
+                          className="text-xs text-burgundy-900/70 hover:text-burgundy-900 disabled:opacity-40"
                         >
-                          Mark read
+                          Delete
                         </button>
-                      )}
+                      </div>
                     </div>
                   </div>
                 ),

@@ -58,6 +58,41 @@ export async function markAsRead(id: number): Promise<void> {
   if (error) throw error
 }
 
+export async function deleteNotification(id: number): Promise<void> {
+  const { error } = await supabase.from('notification_log').delete().eq('id', id)
+  if (error) throw error
+}
+
+function localToday(): string {
+  const now = new Date()
+  return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate(),
+  ).padStart(2, '0')}`
+}
+
+/**
+ * Removes notifications whose event has already passed. Runs before the log is
+ * read so stale entries never reach the bell even when pg_cron is unavailable.
+ */
+export async function deletePastEventNotifications(volunteerId: number): Promise<void> {
+  const { data, error } = await supabase
+    .from('notification_log')
+    .select('id, events(date)')
+    .eq('volunteer_id', volunteerId)
+    .not('event_id', 'is', null)
+  if (error) throw error
+
+  const today = localToday()
+  const stale = (data as { id: number; events: { date: string } | null }[])
+    .filter((entry) => entry.events != null && entry.events.date < today)
+    .map((entry) => entry.id)
+
+  if (stale.length === 0) return
+
+  const { error: deleteError } = await supabase.from('notification_log').delete().in('id', stale)
+  if (deleteError) throw deleteError
+}
+
 export async function getNotificationSettings(
   volunteerId: number,
 ): Promise<NotificationSettings | null> {
