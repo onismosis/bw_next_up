@@ -15,7 +15,7 @@ export interface Database {
           email: string
           avatar_url: string | null
           role: 'admin' | 'member'
-          vocal_part: 'Soprano' | 'Alto' | 'Tenor' | null
+          vocal_parts: string[]
           instruments: string[]
           contact: string | null
           song_editor_granted_until: string | null
@@ -28,7 +28,7 @@ export interface Database {
           email: string
           avatar_url?: string | null
           role?: 'admin' | 'member'
-          vocal_part?: 'Soprano' | 'Alto' | 'Tenor' | null
+          vocal_parts?: string[]
           instruments?: string[]
           contact?: string | null
           song_editor_granted_until?: string | null
@@ -41,7 +41,7 @@ export interface Database {
           email?: string
           avatar_url?: string | null
           role?: 'admin' | 'member'
-          vocal_part?: 'Soprano' | 'Alto' | 'Tenor' | null
+          vocal_parts?: string[]
           instruments?: string[]
           contact?: string | null
           song_editor_granted_until?: string | null
@@ -76,6 +76,8 @@ export interface Database {
           event_id: number
           volunteer_id: number
           role: 'Lead' | 'BGV' | 'Instrumentalist'
+          part: string | null
+          instrument: string | null
           status: 'pending' | 'accepted' | 'declined'
           response_reason: string | null
           created_at: string
@@ -85,6 +87,8 @@ export interface Database {
           event_id: number
           volunteer_id: number
           role: 'Lead' | 'BGV' | 'Instrumentalist'
+          part?: string | null
+          instrument?: string | null
           status?: 'pending' | 'accepted' | 'declined'
           response_reason?: string | null
           created_at?: string
@@ -94,6 +98,8 @@ export interface Database {
           event_id?: number
           volunteer_id?: number
           role?: 'Lead' | 'BGV' | 'Instrumentalist'
+          part?: string | null
+          instrument?: string | null
           status?: 'pending' | 'accepted' | 'declined'
           response_reason?: string | null
           created_at?: string

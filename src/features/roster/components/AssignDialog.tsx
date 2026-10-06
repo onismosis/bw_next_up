@@ -15,13 +15,17 @@ interface Props {
   onClose: () => void
 }
 
+interface PendingVolunteer {
+  id: number
+  name: string
+  selection: string
+}
+
 export function AssignDialog({ event, existingAssignments, onClose }: Props) {
   const [partFilter, setPartFilter] = useState<VocalPart | ''>('')
   const [instrFilter, setInstrFilter] = useState<Instrument | ''>('')
   const [selectedRole, setSelectedRole] = useState<AssignmentRole>('BGV')
-  const [pendingVolunteer, setPendingVolunteer] = useState<{ id: number; name: string } | null>(
-    null,
-  )
+  const [pendingVolunteer, setPendingVolunteer] = useState<PendingVolunteer | null>(null)
   const [confirmConflict, setConfirmConflict] = useState(false)
 
   const { data: volunteers = [] } = useVolunteers()
@@ -32,23 +36,35 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
   )
 
   const filtered = volunteers.filter((v) => {
-    if (partFilter && v.vocal_part !== partFilter) return false
+    if (partFilter && !v.vocal_parts.includes(partFilter)) return false
     if (instrFilter && !v.instruments.includes(instrFilter)) return false
     return true
   })
 
-  const handleAssign = (volunteerId: number, volunteerName: string, hasConflict: boolean) => {
+  const handleAssign = (
+    volunteerId: number,
+    volunteerName: string,
+    selection: string,
+    hasConflict: boolean,
+  ) => {
     if (hasConflict) {
-      setPendingVolunteer({ id: volunteerId, name: volunteerName })
+      setPendingVolunteer({ id: volunteerId, name: volunteerName, selection })
       setConfirmConflict(true)
       return
     }
-    doAssign(volunteerId)
+    doAssign(volunteerId, selection)
   }
 
-  const doAssign = (volunteerId: number) => {
+  const doAssign = (volunteerId: number, selection: string) => {
+    const isInstrumentalist = selectedRole === 'Instrumentalist'
     createAssignment.mutate(
-      { event_id: event.id, volunteer_id: volunteerId, role: selectedRole },
+      {
+        event_id: event.id,
+        volunteer_id: volunteerId,
+        role: selectedRole,
+        part: isInstrumentalist ? null : selection,
+        instrument: isInstrumentalist ? selection : null,
+      },
       { onSuccess: onClose },
     )
   }
@@ -149,6 +165,9 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
                 <th className="px-4 py-2 text-left">Name</th>
                 <th className="px-4 py-2 text-left">Part</th>
                 <th className="px-4 py-2 text-left">Instruments</th>
+                <th className="px-4 py-2 text-left">
+                  {selectedRole === 'Instrumentalist' ? 'Instrument' : 'Scheduled Part'}
+                </th>
                 <th className="px-4 py-2 text-right">Action</th>
               </tr>
             </thead>
@@ -157,12 +176,13 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
                 const alreadyAssigned = assignedIds.has(v.id)
                 return (
                   <VolunteerRow
-                    key={v.id}
+                    key={`${String(v.id)}-${selectedRole}`}
                     volunteer={v}
                     eventDate={event.date}
+                    role={selectedRole}
                     alreadyAssigned={alreadyAssigned}
-                    onAssign={(hasConflict) => {
-                      handleAssign(v.id, v.name, hasConflict)
+                    onAssign={(selection, hasConflict) => {
+                      handleAssign(v.id, v.name, selection, hasConflict)
                     }}
                   />
                 )
@@ -203,7 +223,7 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
               <button
                 onClick={() => {
                   setConfirmConflict(false)
-                  doAssign(pendingVolunteer.id)
+                  doAssign(pendingVolunteer.id, pendingVolunteer.selection)
                 }}
                 className="rounded-lg bg-accent-ochre px-4 py-2 text-sm font-medium text-white hover:bg-accent-ochre"
               >
@@ -220,16 +240,22 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
 function VolunteerRow({
   volunteer,
   eventDate,
+  role,
   alreadyAssigned,
   onAssign,
 }: {
   volunteer: Volunteer
   eventDate: string
+  role: AssignmentRole
   alreadyAssigned: boolean
-  onAssign: (hasConflict: boolean) => void
+  onAssign: (selection: string, hasConflict: boolean) => void
 }) {
   const { data: blockouts = [], isPending, isError, refetch } = useMyBlockouts(volunteer.id)
   const conflict = isConflict(blockouts, eventDate)
+
+  const isInstrumentalist = role === 'Instrumentalist'
+  const options = isInstrumentalist ? volunteer.instruments : volunteer.vocal_parts
+  const [selection, setSelection] = useState(options[0] ?? '')
 
   return (
     <tr className={`border-t border-warm-green-950/10 ${conflict ? 'bg-accent-ochre/15' : ''}`}>
@@ -238,9 +264,33 @@ function VolunteerRow({
           {volunteer.name} {conflict ? '⚠️' : ''}
         </span>
       </td>
-      <td className="px-4 py-2 text-warm-green-800/70">{volunteer.vocal_part ?? '—'}</td>
+      <td className="px-4 py-2 text-warm-green-800/70">
+        {volunteer.vocal_parts.length > 0 ? volunteer.vocal_parts.join(', ') : '—'}
+      </td>
       <td className="px-4 py-2 text-warm-green-800/70">
         {volunteer.instruments.length > 0 ? volunteer.instruments.join(', ') : '—'}
+      </td>
+      <td className="px-4 py-2">
+        {options.length > 0 ? (
+          <select
+            aria-label={`${isInstrumentalist ? 'Instrument' : 'Part'} for ${volunteer.name}`}
+            value={selection}
+            onChange={(e) => {
+              setSelection(e.target.value)
+            }}
+            className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-xs"
+          >
+            {options.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="text-xs text-warm-green-800/50">
+            {isInstrumentalist ? 'No instruments' : 'No parts'}
+          </span>
+        )}
       </td>
       <td className="px-4 py-2 text-right">
         {alreadyAssigned ? (
@@ -262,9 +312,10 @@ function VolunteerRow({
         ) : (
           <button
             onClick={() => {
-              onAssign(conflict)
+              onAssign(selection, conflict)
             }}
-            className="rounded bg-warm-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-warm-green-800"
+            disabled={selection === ''}
+            className="rounded bg-warm-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-warm-green-800 disabled:opacity-40"
           >
             Assign
           </button>

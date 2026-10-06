@@ -93,7 +93,11 @@ export function EventDetailPanel({ event, onClose }: Props) {
             >
               <div>
                 <p className="text-sm font-medium text-warm-green-950">{a.volunteers.name}</p>
-                <p className="text-xs text-warm-green-800/70">{a.role}</p>
+                <p className="text-xs text-warm-green-800/70">
+                  <span>{a.role}</span>
+                  {a.part ? <span> · {a.part}</span> : null}
+                  {a.instrument ? <span> · {a.instrument}</span> : null}
+                </p>
                 {a.status === 'declined' && a.response_reason && (
                   <p className="mt-0.5 text-xs italic text-burgundy-900">“{a.response_reason}”</p>
                 )}

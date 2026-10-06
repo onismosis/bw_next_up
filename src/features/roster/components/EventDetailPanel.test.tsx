@@ -44,7 +44,7 @@ const { availability } = vi.hoisted(() => ({
 
 vi.mock('@/features/members/hooks', () => ({
   useVolunteers: () => ({
-    data: [{ id: 7, name: 'Alex', vocal_part: 'Alto', instruments: ['Keyboard'] }],
+    data: [{ id: 7, name: 'Alex', vocal_parts: ['Alto'], instruments: ['Keyboard'] }],
   }),
 }))
 
@@ -63,10 +63,12 @@ const assignment: AssignmentWithVolunteer = {
   event_id: event.id,
   volunteer_id: 7,
   role: 'BGV',
+  part: 'Alto',
+  instrument: null,
   status: 'pending',
   response_reason: null,
   created_at: '2026-09-30T00:00:00Z',
-  volunteers: { name: 'Alex', vocal_part: 'Alto', instruments: ['Keyboard'] },
+  volunteers: { name: 'Alex', vocal_parts: ['Alto'], instruments: ['Keyboard'] },
 }
 
 function Roster() {
@@ -130,6 +132,8 @@ describe('roster assignment flow', () => {
           event_id: event.id,
           volunteer_id: 7,
           role,
+          part: role === 'Instrumentalist' ? null : 'Alto',
+          instrument: role === 'Instrumentalist' ? 'Keyboard' : null,
         },
         expect.anything(),
       )
@@ -226,7 +230,13 @@ describe('roster assignment flow', () => {
     await user.click(screen.getByRole('button', { name: 'Assign' }))
 
     expect(createAssignment).toHaveBeenCalledWith(
-      { event_id: event.id, volunteer_id: 7, role: 'Instrumentalist' },
+      {
+        event_id: event.id,
+        volunteer_id: 7,
+        role: 'Instrumentalist',
+        part: null,
+        instrument: 'Keyboard',
+      },
       expect.anything(),
     )
     await waitFor(() => {

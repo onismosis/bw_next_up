@@ -10,7 +10,7 @@ export interface VolunteerRow {
   email: string
   avatar_url: string | null
   role: 'admin' | 'member'
-  vocal_part: 'Soprano' | 'Alto' | 'Tenor' | null
+  vocal_parts: ('Soprano' | 'Alto' | 'Tenor')[]
   instruments: string[]
   contact: string | null
   song_editor_granted_until: string | null
@@ -24,7 +24,7 @@ export const adminVolunteer: VolunteerRow = {
   email: 'ada@example.com',
   avatar_url: null,
   role: 'admin',
-  vocal_part: null,
+  vocal_parts: [],
   instruments: [],
   contact: null,
   song_editor_granted_until: null,
@@ -38,7 +38,7 @@ export const memberVolunteer: VolunteerRow = {
   email: 'mia@example.com',
   avatar_url: null,
   role: 'member',
-  vocal_part: 'Alto',
+  vocal_parts: ['Alto'],
   instruments: ['Keyboard'],
   contact: null,
   song_editor_granted_until: null,

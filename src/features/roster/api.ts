@@ -50,7 +50,10 @@ export async function getAssignmentsByEvent(eventId: number): Promise<Assignment
 }
 
 export async function createAssignment(
-  payload: Pick<Inserts<'assignments'>, 'event_id' | 'volunteer_id' | 'role'>,
+  payload: Pick<
+    Inserts<'assignments'>,
+    'event_id' | 'volunteer_id' | 'role' | 'part' | 'instrument'
+  >,
 ): Promise<Assignment> {
   const { data, error } = await supabase.from('assignments').insert(payload).select().single()
   if (error) throw error
@@ -63,7 +66,7 @@ export async function deleteAssignment(id: number): Promise<void> {
 }
 
 export type AssignmentWithVolunteer = Assignment & {
-  volunteers: { name: string; vocal_part: string | null; instruments: string[] }
+  volunteers: { name: string; vocal_parts: string[]; instruments: string[] }
 }
 
 export async function getAssignmentsWithVolunteers(
@@ -71,7 +74,7 @@ export async function getAssignmentsWithVolunteers(
 ): Promise<AssignmentWithVolunteer[]> {
   const { data, error } = await supabase
     .from('assignments')
-    .select('*, volunteers(name, vocal_part, instruments)')
+    .select('*, volunteers(name, vocal_parts, instruments)')
     .eq('event_id', eventId)
   if (error) throw error
   return data as AssignmentWithVolunteer[]
