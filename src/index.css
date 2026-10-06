@@ -1,1 +1,133 @@
 @import 'tailwindcss';
+
+:root {
+  --ink-black: #050703;
+  --deep-forest: #142609;
+  --forest: #23400f;
+  --olive: #4a671d;
+  --gold: #d9a91f;
+  --amber: #f2c744;
+  --teal: #17877d;
+  --lime: #a8d92e;
+}
+
+.glide-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--ink-black);
+  pointer-events: none;
+}
+
+.glide-bg-base {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    var(--ink-black) 0%,
+    var(--deep-forest) 18%,
+    var(--gold) 34%,
+    var(--olive) 50%,
+    var(--forest) 66%,
+    var(--deep-forest) 82%,
+    var(--ink-black) 100%
+  );
+  background-size: 300% 300%;
+  animation: glide 16s ease-in-out infinite;
+}
+
+.glide-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+}
+
+.glide-glow-gold {
+  width: 70vmax;
+  height: 70vmax;
+  left: -15vmax;
+  top: -10vmax;
+  background: radial-gradient(
+    circle,
+    rgba(242, 199, 68, 0.55) 0%,
+    rgba(217, 169, 31, 0.3) 35%,
+    transparent 70%
+  );
+  animation: driftGold 22s ease-in-out infinite alternate;
+}
+
+.glide-glow-teal {
+  width: 55vmax;
+  height: 55vmax;
+  right: -15vmax;
+  top: 30%;
+  background: radial-gradient(
+    circle,
+    rgba(23, 135, 125, 0.4) 0%,
+    rgba(42, 167, 155, 0.18) 40%,
+    transparent 70%
+  );
+  animation: driftTeal 26s ease-in-out infinite alternate;
+}
+
+.glide-glow-lime {
+  width: 45vmax;
+  height: 45vmax;
+  right: 5vmax;
+  bottom: -15vmax;
+  background: radial-gradient(circle, rgba(168, 217, 46, 0.25) 0%, transparent 65%);
+  animation: driftLime 19s ease-in-out infinite alternate;
+}
+
+.glide-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(5, 7, 3, 0.85) 100%);
+}
+
+@keyframes glide {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes driftGold {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(30vmax, 18vmax) scale(1.15);
+  }
+}
+
+@keyframes driftTeal {
+  from {
+    transform: translate(0, 0) scale(1.1);
+  }
+  to {
+    transform: translate(-25vmax, -12vmax) scale(0.95);
+  }
+}
+
+@keyframes driftLime {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-18vmax, -10vmax);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glide-bg-base,
+  .glide-glow {
+    animation: none;
+  }
+}
