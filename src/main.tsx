@@ -11,7 +11,13 @@ ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{ persister: queryPersister, maxAge: 1000 * 60 * 60 * 24 }}
+      // Bump the buster whenever cached rows change shape so clients drop
+      // stale snapshots (e.g. volunteers.vocal_part -> vocal_parts).
+      persistOptions={{
+        persister: queryPersister,
+        maxAge: 1000 * 60 * 60 * 24,
+        buster: '2026-10-06-multi-parts',
+      }}
     >
       <AppProviders />
     </PersistQueryClientProvider>

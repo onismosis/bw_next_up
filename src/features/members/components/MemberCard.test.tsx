@@ -70,4 +70,17 @@ describe('member deletion', () => {
 
     expect(deleteMutate).not.toHaveBeenCalled()
   })
+
+  it('renders a row cached before the multi-part migration without crashing', () => {
+    const legacy = {
+      ...volunteer,
+      vocal_parts: undefined,
+      vocal_part: 'Soprano',
+    } as unknown as Volunteer
+
+    render(<MemberCard volunteer={legacy} />)
+
+    expect(screen.getByText('Alex')).toBeTruthy()
+    expect(screen.getByText(/Soprano/)).toBeTruthy()
+  })
 })

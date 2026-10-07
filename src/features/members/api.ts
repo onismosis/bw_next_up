@@ -3,10 +3,31 @@ import type { Tables, Updates } from '@/lib/supabase'
 
 export type Volunteer = Tables<'volunteers'>
 
+// Rows persisted by older clients (or served before the multi-part migration)
+// may still carry a single `vocal_part` and no `vocal_parts` array.
+type LegacyVolunteer = Omit<Volunteer, 'vocal_parts'> & {
+  vocal_parts?: string[] | null
+  vocal_part?: string | null
+}
+
+interface VocalPartSource {
+  vocal_parts?: string[] | null
+  vocal_part?: string | null
+}
+
+export function volunteerVocalParts(volunteer: VocalPartSource): string[] {
+  if (volunteer.vocal_parts) return volunteer.vocal_parts
+  return volunteer.vocal_part ? [volunteer.vocal_part] : []
+}
+
+function normalizeVolunteer(row: LegacyVolunteer): Volunteer {
+  return { ...row, vocal_parts: volunteerVocalParts(row) } as Volunteer
+}
+
 export async function getVolunteers(): Promise<Volunteer[]> {
   const { data, error } = await supabase.from('volunteers').select('*').order('name')
   if (error) throw error
-  return data
+  return (data as unknown as LegacyVolunteer[]).map(normalizeVolunteer)
 }
 
 export async function updateVolunteer(
