@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Volunteer } from '../api'
+import { volunteerVocalParts, type Volunteer } from '../api'
 import { useDeleteVolunteer } from '../hooks'
 import { MemberEditDialog } from './MemberEditDialog'
 import { RoleToggle } from './RoleToggle'
@@ -12,6 +12,7 @@ export function MemberCard({ volunteer }: Props) {
   const [editing, setEditing] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const deleteVolunteer = useDeleteVolunteer()
+  const vocalParts = volunteerVocalParts(volunteer)
 
   const handleDelete = () => {
     setDeleteError(null)
@@ -46,7 +47,7 @@ export function MemberCard({ volunteer }: Props) {
       <div className="flex-1 min-w-0">
         <p className="font-medium text-warm-green-950">{volunteer.name}</p>
         <p className="text-sm text-warm-green-800/70">
-          {volunteer.vocal_parts.length > 0 ? volunteer.vocal_parts.join(', ') : '—'} ·{' '}
+          {vocalParts.length > 0 ? vocalParts.join(', ') : '—'} ·{' '}
           {volunteer.instruments.length > 0 ? volunteer.instruments.join(', ') : 'No instruments'}
         </p>
         {deleteError && <p className="text-xs text-burgundy-900">{deleteError}</p>}

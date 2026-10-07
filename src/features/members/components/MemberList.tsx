@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { INSTRUMENTS, VOCAL_PARTS } from '@/constants'
 import type { Volunteer } from '../api'
+import { volunteerVocalParts } from '../api'
 import { MemberCard } from './MemberCard'
 
 type GroupView = 'all' | 'part' | 'instrument'
@@ -53,11 +54,12 @@ function ByPartView({ volunteers }: Props) {
   }
 
   for (const v of volunteers) {
-    if (v.vocal_parts.length === 0) {
+    const vocalParts = volunteerVocalParts(v)
+    if (vocalParts.length === 0) {
       groups.Unassigned?.push(v)
       continue
     }
-    for (const part of v.vocal_parts) {
+    for (const part of vocalParts) {
       ;(groups[part] ??= []).push(v)
     }
   }

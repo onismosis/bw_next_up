@@ -5,6 +5,7 @@ import { isConflict } from '@/features/blockouts/utils'
 import { ASSIGNMENT_ROLES, INSTRUMENTS, VOCAL_PARTS } from '@/constants'
 import type { AssignmentRole, Instrument, VocalPart } from '@/constants'
 import type { Volunteer } from '@/features/members/api'
+import { volunteerVocalParts } from '@/features/members/api'
 import type { Event, AssignmentWithVolunteer } from '../api'
 
 import { useCreateAssignment } from '../hooks'
@@ -36,7 +37,7 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
   )
 
   const filtered = volunteers.filter((v) => {
-    if (partFilter && !v.vocal_parts.includes(partFilter)) return false
+    if (partFilter && !volunteerVocalParts(v).includes(partFilter)) return false
     if (instrFilter && !v.instruments.includes(instrFilter)) return false
     return true
   })
@@ -254,7 +255,8 @@ function VolunteerRow({
   const conflict = isConflict(blockouts, eventDate)
 
   const isInstrumentalist = role === 'Instrumentalist'
-  const options = isInstrumentalist ? volunteer.instruments : volunteer.vocal_parts
+  const vocalParts = volunteerVocalParts(volunteer)
+  const options = isInstrumentalist ? volunteer.instruments : vocalParts
   const [selection, setSelection] = useState(options[0] ?? '')
 
   return (
@@ -265,7 +267,7 @@ function VolunteerRow({
         </span>
       </td>
       <td className="px-4 py-2 text-warm-green-800/70">
-        {volunteer.vocal_parts.length > 0 ? volunteer.vocal_parts.join(', ') : '—'}
+        {vocalParts.length > 0 ? vocalParts.join(', ') : '—'}
       </td>
       <td className="px-4 py-2 text-warm-green-800/70">
         {volunteer.instruments.length > 0 ? volunteer.instruments.join(', ') : '—'}
