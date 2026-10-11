@@ -108,7 +108,7 @@ export function CalendarGrid<T extends CalendarEvent>({
                   <button
                     type="button"
                     aria-label={`Add event on ${dateStr}`}
-                    className="text-xs text-warm-green-800/40 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                    className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xl leading-none text-warm-green-800/60 transition-colors hover:bg-warm-green-600/15 hover:text-warm-green-800 focus:bg-warm-green-600/15 focus:text-warm-green-800"
                     onClick={(clickEvent) => {
                       clickEvent.stopPropagation()
                       onCreateEvent(dateStr)
