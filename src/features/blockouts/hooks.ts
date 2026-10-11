@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/queryKeys'
-import { createBlockout, deleteBlockout, getBlockoutsByVolunteer, updateBlockout } from './api'
+import {
+  createBlockout,
+  deleteBlockout,
+  getAllBlockouts,
+  getBlockoutsByVolunteer,
+  updateBlockout,
+} from './api'
 import type { Updates } from '@/lib/supabase'
 
 export function useMyBlockouts(volunteerId: number) {
@@ -8,6 +14,13 @@ export function useMyBlockouts(volunteerId: number) {
     queryKey: queryKeys.blockouts.byVolunteer(volunteerId),
     queryFn: () => getBlockoutsByVolunteer(volunteerId),
     enabled: volunteerId > 0,
+  })
+}
+
+export function useAllBlockouts() {
+  return useQuery({
+    queryKey: queryKeys.blockouts.all(),
+    queryFn: getAllBlockouts,
   })
 }
 
@@ -19,6 +32,7 @@ export function useCreateBlockout() {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.blockouts.byVolunteer(data.volunteer_id),
       })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() })
     },
   })
 }
@@ -32,6 +46,7 @@ export function useUpdateBlockout() {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.blockouts.byVolunteer(data.volunteer_id),
       })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() })
     },
   })
 }
@@ -44,6 +59,7 @@ export function useDeleteBlockout(volunteerId: number) {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.blockouts.byVolunteer(volunteerId),
       })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() })
     },
   })
 }

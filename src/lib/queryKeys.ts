@@ -14,6 +14,7 @@ export const queryKeys = {
   },
   tally: (startDate: string, endDate: string) => ['tally', startDate, endDate] as const,
   blockouts: {
+    all: () => ['blockouts'] as const,
     byVolunteer: (volunteerId: number) => ['blockouts', volunteerId] as const,
   },
   events: {

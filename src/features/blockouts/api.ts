@@ -3,6 +3,10 @@ import type { Tables, Inserts, Updates } from '@/lib/supabase'
 
 export type Blockout = Tables<'blockouts'>
 
+export type BlockoutWithVolunteer = Blockout & {
+  volunteers: { name: string } | null
+}
+
 export async function getBlockoutsByVolunteer(volunteerId: number): Promise<Blockout[]> {
   const { data, error } = await supabase
     .from('blockouts')
@@ -11,6 +15,16 @@ export async function getBlockoutsByVolunteer(volunteerId: number): Promise<Bloc
     .order('start_date')
   if (error) throw error
   return data
+}
+
+export async function getAllBlockouts(): Promise<BlockoutWithVolunteer[]> {
+  const { data, error } = await supabase
+    .from('blockouts')
+    .select('*, volunteers(name)')
+    .order('start_date', { ascending: true })
+    .order('id', { ascending: true })
+  if (error) throw error
+  return data as unknown as BlockoutWithVolunteer[]
 }
 
 export async function createBlockout(

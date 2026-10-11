@@ -273,7 +273,17 @@ function VolunteerRow({
     <tr className={`border-t border-warm-green-950/10 ${conflict ? 'bg-accent-ochre/15' : ''}`}>
       <td className="px-4 py-2">
         <span className={conflict ? 'text-accent-ochre' : 'text-warm-green-950'}>
-          {volunteer.name} {conflict ? '⚠️' : ''}
+          {volunteer.name}
+          {conflict && (
+            <span
+              role="img"
+              aria-label="This member has blocked out this day"
+              title="This member has blocked out this day"
+              className="ml-1 cursor-help"
+            >
+              ⚠️
+            </span>
+          )}
         </span>
         {scheduledSameDay && (
           <span className="ml-2 rounded-full bg-cool-teal/20 px-2 py-0.5 text-[10px] font-medium text-cool-pine-800">
