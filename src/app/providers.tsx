@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { useInitAuth } from '@/features/auth/hooks'
 import { queryClient } from '@/lib/queryClient'
 import { OfflineBanner } from '@/shared/ui/OfflineBanner'
@@ -36,6 +37,7 @@ export function AppProviders() {
       <UpdateToast />
       <RouterProvider router={router} />
       <Analytics />
+      <SpeedInsights />
     </>
   )
 }
