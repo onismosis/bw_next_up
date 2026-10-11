@@ -37,7 +37,10 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <p className="rounded-md bg-red-500/20 p-3 text-sm text-red-200 backdrop-blur-sm">
+          <p
+            role="alert"
+            className="rounded-md bg-red-500/20 p-3 text-sm text-red-200 backdrop-blur-sm"
+          >
             {error}
           </p>
         )}
