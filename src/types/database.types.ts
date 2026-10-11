@@ -54,18 +54,21 @@ export interface Database {
           id: number
           date: string
           name: string
+          time: string | null
           created_at: string
         }
         Insert: {
           id?: never
           date: string
           name: string
+          time?: string | null
           created_at?: string
         }
         Update: {
           id?: never
           date?: string
           name?: string
+          time?: string | null
           created_at?: string
         }
         Relationships: []

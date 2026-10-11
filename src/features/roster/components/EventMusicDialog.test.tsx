@@ -45,6 +45,7 @@ const event: Event = {
   id: 3,
   name: 'Sunday Worship',
   date: '2026-12-06',
+  time: null,
   created_at: '2026-11-01T00:00:00Z',
 }
 

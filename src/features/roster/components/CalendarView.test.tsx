@@ -7,8 +7,20 @@ import type { Event } from '../api'
 import { CalendarView } from './CalendarView'
 
 const events: Event[] = [
-  { id: 1, date: '2026-10-04', name: 'Morning Worship', created_at: '2026-09-30T00:00:00Z' },
-  { id: 2, date: '2026-10-04', name: 'Evening Worship', created_at: '2026-09-30T00:00:00Z' },
+  {
+    id: 1,
+    date: '2026-10-04',
+    name: 'Morning Worship',
+    time: null,
+    created_at: '2026-09-30T00:00:00Z',
+  },
+  {
+    id: 2,
+    date: '2026-10-04',
+    name: 'Evening Worship',
+    time: null,
+    created_at: '2026-09-30T00:00:00Z',
+  },
 ]
 
 vi.mock('../hooks', () => ({
@@ -50,5 +62,28 @@ describe('calendar event selection', () => {
 
     expect(screen.getByRole('dialog').textContent).toContain('New Event')
     expect(screen.getByRole('dialog').textContent).toContain('2026-10-05')
+  })
+
+  it('lists every event on a day that already has more than one', async () => {
+    const user = userEvent.setup()
+    render(<CalendarView />)
+
+    await user.click(screen.getByText('4'))
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).toContain('Morning Worship')
+    expect(dialog.textContent).toContain('Evening Worship')
+    expect(screen.getByRole('button', { name: '+ Add event' })).toBeTruthy()
+  })
+
+  it('lets an admin add another event to a day that already has events', async () => {
+    const user = userEvent.setup()
+    render(<CalendarView />)
+
+    await user.click(screen.getByLabelText('Add event on 2026-10-04'))
+
+    expect(screen.getByRole('dialog').textContent).toContain('New Event')
+    expect(screen.getByRole('dialog').textContent).toContain('2026-10-04')
+    expect(screen.getByLabelText('Event time')).toBeTruthy()
   })
 })

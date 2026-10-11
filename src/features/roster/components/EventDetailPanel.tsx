@@ -52,7 +52,10 @@ export function EventDetailPanel({ event, onClose }: Props) {
         <div className="flex items-center justify-between border-b border-warm-green-950/15 px-4 py-3">
           <div>
             <h2 className="font-semibold text-warm-green-950">{event.name}</h2>
-            <p className="text-sm text-warm-green-800/70">{event.date}</p>
+            <p className="text-sm text-warm-green-800/70">
+              {event.date}
+              {event.time ? ` · ${event.time}` : ''}
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <button

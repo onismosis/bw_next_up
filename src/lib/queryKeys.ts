@@ -6,6 +6,9 @@ export const queryKeys = {
   assignments: {
     byEvent: (eventId: number) => ['assignments', 'event', eventId] as const,
     byVolunteer: (volunteerId: number) => ['assignments', 'volunteer', volunteerId] as const,
+    byVolunteerSchedule: (volunteerId: number) =>
+      ['assignments', 'volunteer', volunteerId, 'schedule'] as const,
+    byDate: (date: string) => ['assignments', 'date', date] as const,
     byId: (assignmentId: number) => ['assignments', 'id', assignmentId] as const,
     byIdPrefix: () => ['assignments', 'id'] as const,
   },
