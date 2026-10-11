@@ -56,7 +56,7 @@ describe('member schedule query', () => {
     })
 
     expect(requestUrl?.searchParams.get('volunteer_id')).toBe('eq.7')
-    expect(requestUrl?.searchParams.get('select')).toBe('*,events!inner(id,date,name)')
+    expect(requestUrl?.searchParams.get('select')).toBe('*,events!inner(id,date,name,time)')
   })
 
   it('orders the assignments themselves by event date', async () => {

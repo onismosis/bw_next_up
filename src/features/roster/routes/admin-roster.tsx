@@ -1,10 +1,105 @@
+import { useMemo, useState } from 'react'
+import { useSession } from '@/features/auth/hooks'
+import { useVolunteers } from '@/features/members/hooks'
+import { useVolunteerSchedule } from '../hooks'
 import { CalendarView } from '../components/CalendarView'
+import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
+import { EventScheduleReadout } from '../components/EventScheduleReadout'
 
 export default function AdminRosterPage() {
+  const session = useSession()
+  const adminId = session.status === 'authenticated' ? session.volunteerId : 0
+  const { data: volunteers = [] } = useVolunteers()
+
+  const [memberView, setMemberView] = useState(false)
+  const [targetId, setTargetId] = useState<number | null>(null)
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
+
+  const viewingId = targetId ?? adminId
+  const { data: schedule = [] } = useVolunteerSchedule(memberView ? viewingId : 0)
+
+  const scheduledEvents = useMemo(() => {
+    const byId = new Map<number, CalendarEvent>()
+    for (const assignment of schedule) {
+      const event = assignment.events
+      if (!event) continue
+      if (!byId.has(event.id)) {
+        byId.set(event.id, {
+          id: event.id,
+          date: event.date,
+          name: event.name,
+          time: event.time,
+        })
+      }
+    }
+    return [...byId.values()]
+  }, [schedule])
+
+  const selectedAssignments = selectedEvent
+    ? schedule.filter((a) => a.events?.id === selectedEvent.id)
+    : []
+
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-warm-green-950">Roster</h1>
-      <CalendarView />
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-warm-green-950">Roster</h1>
+        <label className="flex items-center gap-2 text-sm font-medium text-warm-green-800">
+          <input
+            type="checkbox"
+            checked={memberView}
+            onChange={(e) => {
+              setMemberView(e.target.checked)
+            }}
+          />
+          Member view
+        </label>
+      </div>
+
+      {memberView ? (
+        <div className="space-y-3">
+          <p className="text-sm text-warm-green-800/70">
+            Showing only the days this member is scheduled. Read-only preview.
+          </p>
+          <select
+            aria-label="View member schedule"
+            value={viewingId}
+            onChange={(e) => {
+              setTargetId(Number(e.target.value))
+            }}
+            className="rounded-lg border border-warm-green-950/15 bg-white px-3 py-2 text-sm"
+          >
+            {volunteers.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.id === adminId ? `${v.name} (you)` : v.name}
+              </option>
+            ))}
+          </select>
+
+          {scheduledEvents.length === 0 && (
+            <p className="text-sm text-warm-green-800/70">No scheduled events for this member.</p>
+          )}
+
+          <CalendarGrid events={scheduledEvents} onSelectEvent={setSelectedEvent} />
+        </div>
+      ) : (
+        <CalendarView />
+      )}
+
+      {selectedEvent && (
+        <EventScheduleReadout
+          event={selectedEvent}
+          entries={selectedAssignments.map((a) => ({
+            id: a.id,
+            role: a.role,
+            part: a.part,
+            instrument: a.instrument,
+            status: a.status,
+          }))}
+          onClose={() => {
+            setSelectedEvent(null)
+          }}
+        />
+      )}
     </div>
   )
 }

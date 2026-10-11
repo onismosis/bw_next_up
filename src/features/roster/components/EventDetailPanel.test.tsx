@@ -56,6 +56,7 @@ const event: Event = {
   id: 3,
   name: 'Sunday Worship',
   date: '2026-10-04',
+  time: null,
   created_at: '2026-09-30T00:00:00Z',
 }
 const assignment: AssignmentWithVolunteer = {

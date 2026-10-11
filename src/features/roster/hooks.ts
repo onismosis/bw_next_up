@@ -9,6 +9,8 @@ import {
   createEvent,
   deleteAssignment,
   deleteEvent,
+  getAssignmentsByDate,
+  getAssignmentsByVolunteer,
   getAssignmentsWithVolunteers,
   getEventPlaylists,
   getEventSongs,
@@ -127,7 +129,7 @@ export function useAssignmentRealtime(eventId: number) {
 }
 
 export type MyAssignment = Tables<'assignments'> & {
-  events: { id: number; date: string; name: string } | null
+  events: { id: number; date: string; name: string; time: string | null } | null
 }
 
 export function useMyAssignments(volunteerId: number) {
@@ -138,7 +140,7 @@ export function useMyAssignments(volunteerId: number) {
       const today = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
       const { data, error } = await supabase
         .from('assignments')
-        .select('*, events!inner(id, date, name)')
+        .select('*, events!inner(id, date, name, time)')
         .eq('volunteer_id', volunteerId)
         .gte('events.date', today)
         .order('events(date)', { ascending: true })
@@ -146,6 +148,24 @@ export function useMyAssignments(volunteerId: number) {
       return data as MyAssignment[]
     },
     enabled: volunteerId > 0,
+  })
+}
+
+// Admin "member view" shows a member's whole schedule, past and future, so the
+// calendar can render every day they have been scheduled.
+export function useVolunteerSchedule(volunteerId: number) {
+  return useQuery({
+    queryKey: queryKeys.assignments.byVolunteerSchedule(volunteerId),
+    queryFn: () => getAssignmentsByVolunteer(volunteerId),
+    enabled: volunteerId > 0,
+  })
+}
+
+export function useAssignmentsByDate(date: string) {
+  return useQuery({
+    queryKey: queryKeys.assignments.byDate(date),
+    queryFn: () => getAssignmentsByDate(date),
+    enabled: date !== '',
   })
 }
 

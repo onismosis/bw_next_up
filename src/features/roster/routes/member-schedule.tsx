@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
 import type { AssignmentStatus } from '../api'
 import { useMyAssignments, useRespondToAssignment } from '../hooks'
 import type { MyAssignment } from '../hooks'
 import { AssignmentStatusBadge } from '../components/AssignmentStatusBadge'
+import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
+import { EventScheduleReadout } from '../components/EventScheduleReadout'
 
 function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
   const [declining, setDeclining] = useState(false)
@@ -33,7 +35,8 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
             {assignment.events?.name ?? 'Unknown event'}
           </p>
           <p className="text-sm text-warm-green-800/70">
-            {assignment.events?.date} · {assignment.role}
+            {assignment.events?.date}
+            {assignment.events?.time ? ` · ${assignment.events.time}` : ''} · {assignment.role}
             {assignment.part ? ` · ${assignment.part}` : ''}
             {assignment.instrument ? ` · ${assignment.instrument}` : ''}
           </p>
@@ -112,22 +115,92 @@ export default function MemberSchedulePage() {
   const session = useSession()
   const volunteerId = session.status === 'authenticated' ? session.volunteerId : 0
   const { data: assignments = [], isLoading } = useMyAssignments(volunteerId)
+  const [view, setView] = useState<'list' | 'calendar'>('list')
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
+
+  const scheduledEvents = useMemo(() => {
+    const byId = new Map<number, CalendarEvent>()
+    for (const assignment of assignments) {
+      const event = assignment.events
+      if (!event) continue
+      if (!byId.has(event.id)) {
+        byId.set(event.id, { id: event.id, date: event.date, name: event.name, time: event.time })
+      }
+    }
+    return [...byId.values()]
+  }, [assignments])
+
+  const selectedAssignments = selectedEvent
+    ? assignments.filter((a) => a.events?.id === selectedEvent.id)
+    : []
 
   if (session.status === 'loading') return null
   if (session.status === 'guest') return <p className="text-warm-green-800/70">Not signed in.</p>
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-warm-green-950">My Schedule</h1>
-      {isLoading && <p className="text-warm-green-800/70">Loading…</p>}
-      {!isLoading && assignments.length === 0 && (
-        <p className="text-sm text-warm-green-800/70">No upcoming assignments.</p>
-      )}
-      <div className="space-y-2">
-        {assignments.map((a) => (
-          <ScheduleCard key={a.id} assignment={a} />
-        ))}
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-warm-green-950">My Schedule</h1>
+        <div className="flex rounded-lg border border-warm-green-950/15 bg-white p-0.5 text-sm">
+          {(['list', 'calendar'] as const).map((option) => (
+            <button
+              key={option}
+              onClick={() => {
+                setView(option)
+              }}
+              className={`rounded-md px-3 py-1 font-medium capitalize ${
+                view === option
+                  ? 'bg-warm-green-600 text-white'
+                  : 'text-warm-green-800 hover:bg-warm-green-cream'
+              }`}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {isLoading && <p className="text-warm-green-800/70">Loading…</p>}
+
+      {!isLoading && view === 'list' && (
+        <>
+          {assignments.length === 0 && (
+            <p className="text-sm text-warm-green-800/70">No upcoming assignments.</p>
+          )}
+          <div className="space-y-2">
+            {assignments.map((a) => (
+              <ScheduleCard key={a.id} assignment={a} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {!isLoading && view === 'calendar' && (
+        <>
+          {scheduledEvents.length === 0 && (
+            <p className="text-sm text-warm-green-800/70">
+              You have no scheduled events to show on the calendar.
+            </p>
+          )}
+          <CalendarGrid events={scheduledEvents} onSelectEvent={setSelectedEvent} />
+        </>
+      )}
+
+      {selectedEvent && (
+        <EventScheduleReadout
+          event={selectedEvent}
+          entries={selectedAssignments.map((a) => ({
+            id: a.id,
+            role: a.role,
+            part: a.part,
+            instrument: a.instrument,
+            status: a.status,
+          }))}
+          onClose={() => {
+            setSelectedEvent(null)
+          }}
+        />
+      )}
     </div>
   )
 }

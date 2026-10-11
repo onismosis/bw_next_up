@@ -45,6 +45,7 @@ const event: Event = {
   id: 3,
   name: 'Sunday Worship',
   date: '2026-10-04',
+  time: null,
   created_at: '2026-09-30T00:00:00Z',
 }
 
@@ -61,7 +62,7 @@ function makeAssignment(
     status: 'pending' as AssignmentStatus,
     response_reason: null,
     created_at: '2026-09-30T00:00:00Z',
-    events: { id: event.id, date: event.date, name: event.name },
+    events: { id: event.id, date: event.date, name: event.name, time: event.time },
     ...overrides,
   }
 }
@@ -165,5 +166,15 @@ describe('member schedule RSVP', () => {
 
     expect(await screen.findByText('Declined')).toBeTruthy()
     expect(screen.getByText('“Family trip”')).toBeTruthy()
+  })
+
+  it('renders scheduled events on the member calendar view', async () => {
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'calendar' }))
+    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+
+    expect(screen.getByRole('dialog').textContent).toContain('BGV')
   })
 })

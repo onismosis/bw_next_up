@@ -65,6 +65,43 @@ export async function deleteAssignment(id: number): Promise<void> {
   if (error) throw error
 }
 
+export type AssignmentWithEventDate = Assignment & {
+  events: { id: number; date: string } | null
+}
+
+export async function getAssignmentsByDate(date: string): Promise<AssignmentWithEventDate[]> {
+  const { data, error } = await supabase
+    .from('assignments')
+    .select('*, events!inner(id, date)')
+    .eq('events.date', date)
+  if (error) throw error
+  return data as AssignmentWithEventDate[]
+}
+
+export type AssignmentWithEvent = Assignment & {
+  events: CalendarEventSummary | null
+}
+
+export interface CalendarEventSummary {
+  id: number
+  date: string
+  name: string
+  time: string | null
+  created_at: string
+}
+
+export async function getAssignmentsByVolunteer(
+  volunteerId: number,
+): Promise<AssignmentWithEvent[]> {
+  const { data, error } = await supabase
+    .from('assignments')
+    .select('*, events!inner(id, date, name, time, created_at)')
+    .eq('volunteer_id', volunteerId)
+    .order('events(date)', { ascending: true })
+  if (error) throw error
+  return data as AssignmentWithEvent[]
+}
+
 export type AssignmentWithVolunteer = Assignment & {
   volunteers: { name: string; vocal_parts: string[]; instruments: string[] }
 }

@@ -8,7 +8,7 @@ import type { Volunteer } from '@/features/members/api'
 import { volunteerVocalParts } from '@/features/members/api'
 import type { Event, AssignmentWithVolunteer } from '../api'
 
-import { useCreateAssignment } from '../hooks'
+import { useAssignmentsByDate, useCreateAssignment } from '../hooks'
 
 interface Props {
   event: Event
@@ -30,10 +30,17 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
   const [confirmConflict, setConfirmConflict] = useState(false)
 
   const { data: volunteers = [] } = useVolunteers()
+  const { data: dateAssignments = [] } = useAssignmentsByDate(event.date)
   const createAssignment = useCreateAssignment()
 
   const assignedIds = new Set(
     existingAssignments.filter((a) => a.role === selectedRole).map((a) => a.volunteer_id),
+  )
+
+  // Members already scheduled for a different event on the same day are flagged
+  // so admins can decide whether to reuse or avoid them.
+  const scheduledSameDay = new Set(
+    dateAssignments.filter((a) => a.event_id !== event.id).map((a) => a.volunteer_id),
   )
 
   const filtered = volunteers.filter((v) => {
@@ -182,6 +189,7 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
                     eventDate={event.date}
                     role={selectedRole}
                     alreadyAssigned={alreadyAssigned}
+                    scheduledSameDay={scheduledSameDay.has(v.id)}
                     onAssign={(selection, hasConflict) => {
                       handleAssign(v.id, v.name, selection, hasConflict)
                     }}
@@ -243,12 +251,14 @@ function VolunteerRow({
   eventDate,
   role,
   alreadyAssigned,
+  scheduledSameDay,
   onAssign,
 }: {
   volunteer: Volunteer
   eventDate: string
   role: AssignmentRole
   alreadyAssigned: boolean
+  scheduledSameDay: boolean
   onAssign: (selection: string, hasConflict: boolean) => void
 }) {
   const { data: blockouts = [], isPending, isError, refetch } = useMyBlockouts(volunteer.id)
@@ -265,6 +275,11 @@ function VolunteerRow({
         <span className={conflict ? 'text-accent-ochre' : 'text-warm-green-950'}>
           {volunteer.name} {conflict ? '⚠️' : ''}
         </span>
+        {scheduledSameDay && (
+          <span className="ml-2 rounded-full bg-cool-teal/20 px-2 py-0.5 text-[10px] font-medium text-cool-pine-800">
+            Also scheduled today
+          </span>
+        )}
       </td>
       <td className="px-4 py-2 text-warm-green-800/70">
         {vocalParts.length > 0 ? vocalParts.join(', ') : '—'}
