@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
 import { useVolunteers } from '@/features/members/hooks'
-import { useVolunteerSchedule } from '../hooks'
+import { BlockoutsDialog } from '@/features/blockouts/components/BlockoutsDialog'
+import { useAssignments, useVolunteerSchedule } from '../hooks'
 import { CalendarView } from '../components/CalendarView'
 import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
 import { EventScheduleReadout } from '../components/EventScheduleReadout'
@@ -14,6 +15,7 @@ export default function AdminRosterPage() {
   const [memberView, setMemberView] = useState(false)
   const [targetId, setTargetId] = useState<number | null>(null)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
+  const [managingBlockouts, setManagingBlockouts] = useState(false)
 
   const viewingId = targetId ?? adminId
   const { data: schedule = [] } = useVolunteerSchedule(memberView ? viewingId : 0)
@@ -35,24 +37,32 @@ export default function AdminRosterPage() {
     return [...byId.values()]
   }, [schedule])
 
-  const selectedAssignments = selectedEvent
-    ? schedule.filter((a) => a.events?.id === selectedEvent.id)
-    : []
+  const selectedAssignments = useAssignments(selectedEvent?.id ?? 0)
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-warm-green-950">Roster</h1>
-        <label className="flex items-center gap-2 text-sm font-medium text-warm-green-800">
-          <input
-            type="checkbox"
-            checked={memberView}
-            onChange={(e) => {
-              setMemberView(e.target.checked)
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => {
+              setManagingBlockouts(true)
             }}
-          />
-          Member view
-        </label>
+            className="rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm font-medium text-warm-green-800 hover:bg-warm-green-cream"
+          >
+            Block out dates
+          </button>
+          <label className="flex items-center gap-2 text-sm font-medium text-warm-green-800">
+            <input
+              type="checkbox"
+              checked={memberView}
+              onChange={(e) => {
+                setMemberView(e.target.checked)
+              }}
+            />
+            Member view
+          </label>
+        </div>
       </div>
 
       {memberView ? (
@@ -88,15 +98,28 @@ export default function AdminRosterPage() {
       {selectedEvent && (
         <EventScheduleReadout
           event={selectedEvent}
-          entries={selectedAssignments.map((a) => ({
-            id: a.id,
-            role: a.role,
-            part: a.part,
-            instrument: a.instrument,
-            status: a.status,
-          }))}
+          selfVolunteerId={viewingId}
+          entries={
+            selectedAssignments.data?.map((a) => ({
+              id: a.id,
+              volunteerId: a.volunteer_id,
+              volunteerName: a.volunteers.name,
+              role: a.role,
+              part: a.part,
+              instrument: a.instrument,
+              status: a.status,
+            })) ?? []
+          }
           onClose={() => {
             setSelectedEvent(null)
+          }}
+        />
+      )}
+      {managingBlockouts && (
+        <BlockoutsDialog
+          volunteerId={adminId}
+          onClose={() => {
+            setManagingBlockouts(false)
           }}
         />
       )}

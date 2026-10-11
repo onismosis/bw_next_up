@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
 import type { AssignmentStatus } from '../api'
-import { useMyAssignments, useRespondToAssignment } from '../hooks'
+import { useAssignments, useMyAssignments, useRespondToAssignment } from '../hooks'
 import type { MyAssignment } from '../hooks'
 import { AssignmentStatusBadge } from '../components/AssignmentStatusBadge'
 import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
@@ -130,9 +130,7 @@ export default function MemberSchedulePage() {
     return [...byId.values()]
   }, [assignments])
 
-  const selectedAssignments = selectedEvent
-    ? assignments.filter((a) => a.events?.id === selectedEvent.id)
-    : []
+  const selectedAssignments = useAssignments(selectedEvent?.id ?? 0)
 
   if (session.status === 'loading') return null
   if (session.status === 'guest') return <p className="text-warm-green-800/70">Not signed in.</p>
@@ -189,13 +187,18 @@ export default function MemberSchedulePage() {
       {selectedEvent && (
         <EventScheduleReadout
           event={selectedEvent}
-          entries={selectedAssignments.map((a) => ({
-            id: a.id,
-            role: a.role,
-            part: a.part,
-            instrument: a.instrument,
-            status: a.status,
-          }))}
+          selfVolunteerId={volunteerId}
+          entries={
+            selectedAssignments.data?.map((a) => ({
+              id: a.id,
+              volunteerId: a.volunteer_id,
+              volunteerName: a.volunteers.name,
+              role: a.role,
+              part: a.part,
+              instrument: a.instrument,
+              status: a.status,
+            })) ?? []
+          }
           onClose={() => {
             setSelectedEvent(null)
           }}

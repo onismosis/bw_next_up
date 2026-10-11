@@ -26,6 +26,32 @@ const mocks = vi.hoisted(() => ({
       },
     },
   ],
+  teammates: [
+    {
+      id: 1,
+      event_id: 3,
+      volunteer_id: 9,
+      role: 'BGV',
+      part: null,
+      instrument: null,
+      status: 'accepted',
+      response_reason: null,
+      created_at: '2026-09-30T00:00:00Z',
+      volunteers: { name: 'Admin', vocal_parts: [], instruments: [] },
+    },
+    {
+      id: 2,
+      event_id: 3,
+      volunteer_id: 10,
+      role: 'Instrumentalist',
+      part: null,
+      instrument: 'Drums',
+      status: 'pending',
+      response_reason: null,
+      created_at: '2026-09-30T00:00:00Z',
+      volunteers: { name: 'Bob', vocal_parts: [], instruments: ['Drums'] },
+    },
+  ],
 }))
 
 vi.mock('@/features/auth/hooks', () => ({
@@ -45,6 +71,14 @@ vi.mock('../hooks', () => ({
   useEvents: () => ({ data: [] }),
   useCreateEvent: () => ({ mutate: vi.fn(), isPending: false }),
   useVolunteerSchedule: () => ({ data: mocks.schedule }),
+  useAssignments: () => ({ data: mocks.teammates }),
+}))
+
+vi.mock('@/features/blockouts/hooks', () => ({
+  useMyBlockouts: () => ({ data: [], isLoading: false }),
+  useCreateBlockout: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateBlockout: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteBlockout: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
 afterEach(cleanup)
@@ -62,5 +96,29 @@ describe('admin roster member view', () => {
     expect(screen.getByRole('option', { name: 'Admin (you)' })).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Bob' })).toBeTruthy()
     expect(screen.getByText('Sunday Worship')).toBeTruthy()
+  })
+
+  it('shows every teammate and their roles when a member event is selected', async () => {
+    const user = userEvent.setup()
+    render(<AdminRosterPage />)
+
+    await user.click(screen.getByLabelText('Member view'))
+    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).toContain('Admin')
+    expect(dialog.textContent).toContain('Bob')
+    expect(dialog.textContent).toContain('BGV')
+    expect(dialog.textContent).toContain('Drums')
+  })
+
+  it('lets an admin manage their own blockouts from the roster view', async () => {
+    const user = userEvent.setup()
+    render(<AdminRosterPage />)
+
+    await user.click(screen.getByRole('button', { name: 'Block out dates' }))
+
+    expect(screen.getByRole('dialog').textContent).toContain('My Blockouts')
+    expect(screen.getByRole('button', { name: '+ Add Blockout' })).toBeTruthy()
   })
 })

@@ -6,9 +6,10 @@ import { BlockoutForm } from './BlockoutForm.tsx'
 interface Props {
   blockouts: Blockout[]
   volunteerId: number
+  showHeading?: boolean
 }
 
-export function BlockoutList({ blockouts, volunteerId }: Props) {
+export function BlockoutList({ blockouts, volunteerId, showHeading = true }: Props) {
   const [editing, setEditing] = useState<Blockout | null>(null)
   const [adding, setAdding] = useState(false)
   const deleteBlockout = useDeleteBlockout(volunteerId)
@@ -16,7 +17,11 @@ export function BlockoutList({ blockouts, volunteerId }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-warm-green-950">My Blockouts</h2>
+        {showHeading ? (
+          <h2 className="text-lg font-semibold text-warm-green-950">My Blockouts</h2>
+        ) : (
+          <span />
+        )}
         <button
           onClick={() => {
             setAdding(true)

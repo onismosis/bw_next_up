@@ -74,11 +74,53 @@ function renderPage(assignments = [makeAssignment()]) {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
   queryClient.setQueryData(queryKeys.assignments.byVolunteer(7), assignments)
+  queryClient.setQueryData(queryKeys.assignments.byEvent(event.id), [
+    makeAssignmentWithVolunteer({ id: 11, volunteerId: 7, name: 'Alex', role: 'BGV' }),
+    makeAssignmentWithVolunteer({
+      id: 12,
+      volunteerId: 8,
+      name: 'Jordan',
+      role: 'Lead',
+      part: 'Alto',
+      status: 'accepted',
+    }),
+  ])
   render(
     <QueryClientProvider client={queryClient}>
       <MemberSchedulePage />
     </QueryClientProvider>,
   )
+}
+
+function makeAssignmentWithVolunteer({
+  id,
+  volunteerId,
+  name,
+  role,
+  part = null,
+  instrument = null,
+  status = 'pending' as AssignmentStatus,
+}: {
+  id: number
+  volunteerId: number
+  name: string
+  role: string
+  part?: string | null
+  instrument?: string | null
+  status?: AssignmentStatus
+}) {
+  return {
+    id,
+    event_id: event.id,
+    volunteer_id: volunteerId,
+    role,
+    part,
+    instrument,
+    status,
+    response_reason: null,
+    created_at: '2026-09-30T00:00:00Z',
+    volunteers: { name, vocal_parts: [], instruments: [] },
+  }
 }
 
 function fakeMutation(mutate: ReturnType<typeof vi.fn>) {
@@ -176,5 +218,20 @@ describe('member schedule RSVP', () => {
     await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
 
     expect(screen.getByRole('dialog').textContent).toContain('BGV')
+  })
+
+  it('shows every teammate and their roles when an event is selected', async () => {
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'calendar' }))
+    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).toContain('Alex')
+    expect(dialog.textContent).toContain('(you)')
+    expect(dialog.textContent).toContain('Jordan')
+    expect(dialog.textContent).toContain('Lead')
+    expect(dialog.textContent).toContain('Alto')
   })
 })

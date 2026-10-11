@@ -7,6 +7,7 @@ import upNextLogo from '@/assets/up_next.webp'
 const navItems = [
   { to: '/admin/roster', label: 'Roster' },
   { to: '/admin/members', label: 'Members' },
+  { to: '/admin/blockouts', label: 'Blockouts' },
   { to: '/admin/tally', label: 'Tally' },
   { to: '/admin/songs', label: 'Songs' },
   { to: '/admin/settings', label: 'Settings' },
