@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
 import {
   useDeleteNotification,
@@ -8,8 +8,15 @@ import {
 } from '../hooks'
 import { AssignmentNotification } from './AssignmentNotification'
 
+interface PanelPosition {
+  top: number
+  left: number
+  width: number
+}
+
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
+  const [panel, setPanel] = useState<PanelPosition | null>(null)
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const session = useSession()
   const volunteerId = session.status === 'authenticated' ? session.volunteerId : 0
@@ -46,6 +53,30 @@ export function NotificationBell() {
     }
   }, [open])
 
+  // Keep the panel inside the viewport on small screens by anchoring it to the
+  // bell but clamping its horizontal position instead of letting it overflow.
+  useLayoutEffect(() => {
+    if (!open) return
+
+    const updatePosition = () => {
+      const el = wrapperRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const width = Math.min(320, window.innerWidth - 16)
+      const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))
+      setPanel({ top: rect.bottom + 8, left, width })
+    }
+
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
+  }, [open])
+
   if (volunteerId === 0) return null
 
   return (
@@ -71,7 +102,8 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-warm-green-950/15 bg-white shadow-xl"
+          style={panel ? { top: panel.top, left: panel.left, width: panel.width } : undefined}
+          className="fixed z-50 rounded-2xl border border-warm-green-950/15 bg-white shadow-xl"
         >
           <div className="border-b border-warm-green-950/10 px-4 py-2">
             <p className="text-sm font-semibold text-warm-green-950">Notifications</p>
