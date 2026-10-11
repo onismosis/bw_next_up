@@ -4,21 +4,46 @@ import type { CalendarEvent } from './CalendarGrid'
 
 export interface ScheduleEntry {
   id: number
+  volunteerId: number
+  volunteerName: string
   role: string
   part: string | null
   instrument: string | null
   status: AssignmentStatus
 }
 
+interface Teammate {
+  id: number
+  name: string
+  entries: ScheduleEntry[]
+}
+
+function groupByVolunteer(entries: ScheduleEntry[]): Teammate[] {
+  const byId = new Map<number, Teammate>()
+  for (const entry of entries) {
+    let teammate = byId.get(entry.volunteerId)
+    if (!teammate) {
+      teammate = { id: entry.volunteerId, name: entry.volunteerName, entries: [] }
+      byId.set(entry.volunteerId, teammate)
+    }
+    teammate.entries.push(entry)
+  }
+  return [...byId.values()]
+}
+
 export function EventScheduleReadout({
   event,
   entries,
+  selfVolunteerId,
   onClose,
 }: {
   event: CalendarEvent
   entries: ScheduleEntry[]
+  selfVolunteerId?: number
   onClose: () => void
 }) {
+  const teammates = groupByVolunteer(entries)
+
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
@@ -43,20 +68,41 @@ export function EventScheduleReadout({
             ✕
           </button>
         </div>
-        <div className="space-y-2">
-          {entries.map((entry) => (
-            <div
-              key={entry.id}
-              className="flex items-center justify-between rounded-lg border border-warm-green-950/10 bg-warm-green-cream px-3 py-2"
-            >
-              <p className="text-sm text-warm-green-800">
-                {entry.role}
-                {entry.part ? ` · ${entry.part}` : ''}
-                {entry.instrument ? ` · ${entry.instrument}` : ''}
-              </p>
-              <AssignmentStatusBadge status={entry.status} />
-            </div>
-          ))}
+
+        <div className="max-h-[60vh] space-y-2 overflow-y-auto">
+          {teammates.length === 0 && (
+            <p className="text-sm text-warm-green-800/70">No volunteers scheduled yet.</p>
+          )}
+          {teammates.map((teammate) => {
+            const isSelf = teammate.id === selfVolunteerId
+            return (
+              <div
+                key={teammate.id}
+                className={`rounded-lg border px-3 py-2 ${
+                  isSelf
+                    ? 'border-warm-green-600/40 bg-warm-green-600/10'
+                    : 'border-warm-green-950/10 bg-warm-green-cream'
+                }`}
+              >
+                <p className="text-sm font-medium text-warm-green-950">
+                  {teammate.name}
+                  {isSelf ? ' (you)' : ''}
+                </p>
+                <div className="mt-1 space-y-1">
+                  {teammate.entries.map((entry) => (
+                    <div key={entry.id} className="flex items-center justify-between gap-2">
+                      <p className="text-sm text-warm-green-800">
+                        {entry.role}
+                        {entry.part ? ` · ${entry.part}` : ''}
+                        {entry.instrument ? ` · ${entry.instrument}` : ''}
+                      </p>
+                      <AssignmentStatusBadge status={entry.status} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>

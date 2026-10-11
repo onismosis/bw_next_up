@@ -2,7 +2,7 @@ import { useSession } from '@/features/auth/hooks'
 import { BlockoutList } from '../components/BlockoutList'
 import { useMyBlockouts } from '../hooks'
 
-export default function MemberBlockoutsPage() {
+export default function BlockoutsPage() {
   const session = useSession()
   const volunteerId = session.status === 'authenticated' ? session.volunteerId : 0
   const { data: blockouts = [], isLoading } = useMyBlockouts(volunteerId)

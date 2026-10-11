@@ -66,6 +66,13 @@ export const router = createBrowserRouter([
           })),
       },
       {
+        path: 'blockouts',
+        lazy: () =>
+          import('@/features/blockouts/routes/blockouts-page').then((m) => ({
+            Component: m.default,
+          })),
+      },
+      {
         path: 'settings',
         lazy: () =>
           import('@/features/notifications/routes/notification-settings').then((m) => ({
@@ -94,7 +101,7 @@ export const router = createBrowserRouter([
       {
         path: 'blockouts',
         lazy: () =>
-          import('@/features/blockouts/routes/member-blockouts').then((m) => ({
+          import('@/features/blockouts/routes/blockouts-page').then((m) => ({
             Component: m.default,
           })),
       },
