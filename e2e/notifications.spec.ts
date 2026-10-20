@@ -99,12 +99,10 @@ test('a member can accept straight from the notification', async ({ page }) => {
     response_reason: null,
   })
 
-  // ...and so does the notification itself.
+  // ...and the notification is removed.
   await openNotifications(page)
-  await expect(page.locator('[data-assignment-notification]').getByText('Accepted')).toBeVisible()
-  await expect(
-    page.locator('[data-assignment-notification]').getByRole('button', { name: 'Decline' }),
-  ).toBeHidden()
+  await expect(page.locator('[data-assignment-notification]')).toHaveCount(0)
+  await expect(page.getByText('No notifications.')).toBeVisible()
 })
 
 test('a member can decline with a reason straight from the notification', async ({ page }) => {
@@ -127,7 +125,7 @@ test('a member can decline with a reason straight from the notification', async 
   })
 
   await openNotifications(page)
-  await expect(page.locator('[data-assignment-notification]').getByText('Declined')).toBeVisible()
+  await expect(page.locator('[data-assignment-notification]')).toHaveCount(0)
 })
 
 test('a plain notification still renders without assignment details', async ({ page }) => {

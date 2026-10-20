@@ -38,6 +38,7 @@ beforeEach(() => {
       requestUrl = new URL(request.url)
       return HttpResponse.json([])
     }),
+    http.delete('https://supabase.test/rest/v1/notification_log', () => HttpResponse.json([])),
   )
 })
 
@@ -111,7 +112,8 @@ describe('assignment RSVP mutation', () => {
     await result.current.mutateAsync({ id: 11, status: 'accepted' })
 
     expect(patchUrl?.searchParams.get('id')).toBe('eq.11')
-    expect(patchBody).toEqual({ status: 'accepted', response_reason: null })
+    expect(patchBody).toMatchObject({ status: 'accepted', response_reason: null })
+    expect(typeof (patchBody as { responded_at?: unknown }).responded_at).toBe('string')
   })
 
   it('persists the decline reason when declining', async () => {
@@ -127,7 +129,11 @@ describe('assignment RSVP mutation', () => {
     queryClient.setQueryData(['assignments', 'volunteer', 7], [])
     await result.current.mutateAsync({ id: 11, status: 'declined', reason: 'Away that weekend' })
 
-    expect(patchBody).toEqual({ status: 'declined', response_reason: 'Away that weekend' })
+    expect(patchBody).toMatchObject({
+      status: 'declined',
+      response_reason: 'Away that weekend',
+    })
+    expect(typeof (patchBody as { responded_at?: unknown }).responded_at).toBe('string')
     await waitFor(() => {
       expect(queryClient.getQueryState(['assignments', 'volunteer', 7])?.isInvalidated).toBe(true)
     })

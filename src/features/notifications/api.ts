@@ -114,6 +114,7 @@ export async function upsertNotificationSettings(
       | 'reminder_time_minutes'
       | 'notify_on_assignment'
       | 'notify_on_blockout'
+      | 'notify_on_response'
       | 'push_subscription'
     >
   >,

@@ -83,6 +83,7 @@ export interface Database {
           instrument: string | null
           status: 'pending' | 'accepted' | 'declined'
           response_reason: string | null
+          responded_at: string | null
           created_at: string
         }
         Insert: {
@@ -94,6 +95,7 @@ export interface Database {
           instrument?: string | null
           status?: 'pending' | 'accepted' | 'declined'
           response_reason?: string | null
+          responded_at?: string | null
           created_at?: string
         }
         Update: {
@@ -105,6 +107,7 @@ export interface Database {
           instrument?: string | null
           status?: 'pending' | 'accepted' | 'declined'
           response_reason?: string | null
+          responded_at?: string | null
           created_at?: string
         }
         Relationships: [
@@ -373,6 +376,7 @@ export interface Database {
           reminder_time_minutes: number
           notify_on_assignment: boolean
           notify_on_blockout: boolean
+          notify_on_response: boolean
           push_subscription: Json | null
         }
         Insert: {
@@ -382,6 +386,7 @@ export interface Database {
           reminder_time_minutes?: number
           notify_on_assignment?: boolean
           notify_on_blockout?: boolean
+          notify_on_response?: boolean
           push_subscription?: Json | null
         }
         Update: {
@@ -391,6 +396,7 @@ export interface Database {
           reminder_time_minutes?: number
           notify_on_assignment?: boolean
           notify_on_blockout?: boolean
+          notify_on_response?: boolean
           push_subscription?: Json | null
         }
         Relationships: [
@@ -407,36 +413,39 @@ export interface Database {
         Row: {
           id: number
           volunteer_id: number
-          type: 'reminder' | 'assignment' | 'blockout_alert'
+          type: 'reminder' | 'assignment' | 'blockout_alert' | 'assignment_response'
           title: string
           message: string
           link: string | null
           event_id: number | null
           assignment_id: number | null
+          subject_volunteer_id: number | null
           read: boolean
           created_at: string
         }
         Insert: {
           id?: never
           volunteer_id: number
-          type: 'reminder' | 'assignment' | 'blockout_alert'
+          type: 'reminder' | 'assignment' | 'blockout_alert' | 'assignment_response'
           title: string
           message: string
           link?: string | null
           event_id?: number | null
           assignment_id?: number | null
+          subject_volunteer_id?: number | null
           read?: boolean
           created_at?: string
         }
         Update: {
           id?: never
           volunteer_id?: number
-          type?: 'reminder' | 'assignment' | 'blockout_alert'
+          type?: 'reminder' | 'assignment' | 'blockout_alert' | 'assignment_response'
           title?: string
           message?: string
           link?: string | null
           event_id?: number | null
           assignment_id?: number | null
+          subject_volunteer_id?: number | null
           read?: boolean
           created_at?: string
         }
@@ -460,6 +469,13 @@ export interface Database {
             columns: ['assignment_id']
             isOneToOne: false
             referencedRelation: 'assignments'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notification_log_subject_volunteer_id_fkey'
+            columns: ['subject_volunteer_id']
+            isOneToOne: false
+            referencedRelation: 'volunteers'
             referencedColumns: ['id']
           },
         ]

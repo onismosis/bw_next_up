@@ -96,7 +96,12 @@ export function useRespondToAssignment(eventId: number) {
       status: AssignmentStatus
       reason?: string | undefined
     }) => respondToAssignment(id, status, reason),
-    onSuccess: () => invalidateAssignmentViews(queryClient, eventId),
+    onSuccess: () => {
+      void invalidateAssignmentViews(queryClient, eventId)
+      // The responded assignment's notification is deleted server-side, so the
+      // bell must refetch to drop it immediately.
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+    },
   })
 }
 

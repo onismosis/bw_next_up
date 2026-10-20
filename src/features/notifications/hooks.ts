@@ -94,6 +94,17 @@ export function useNotificationRealtime(volunteerId: number) {
           })
         },
       )
+      .on<Tables<'notification_log'>>(
+        'postgres_changes',
+        // Unfiltered: DELETE payloads may only carry the primary key, so an
+        // equality filter would silently drop them. A refetch is cheap.
+        { event: 'DELETE', schema: 'public', table: 'notification_log' },
+        () => {
+          void qc.invalidateQueries({
+            queryKey: queryKeys.notifications.log(volunteerId),
+          })
+        },
+      )
       .subscribe()
 
     return () => {

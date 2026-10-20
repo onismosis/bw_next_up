@@ -1,4 +1,6 @@
 import type { AssignmentStatus } from '../api'
+import { formatRespondedAt } from '../time'
+import { AssignmentResponseControls } from './AssignmentResponseControls'
 import { AssignmentStatusBadge } from './AssignmentStatusBadge'
 import type { CalendarEvent } from './CalendarGrid'
 
@@ -10,6 +12,8 @@ export interface ScheduleEntry {
   part: string | null
   instrument: string | null
   status: AssignmentStatus
+  responseReason?: string | null
+  respondedAt?: string | null
 }
 
 interface Teammate {
@@ -35,11 +39,14 @@ export function EventScheduleReadout({
   event,
   entries,
   selfVolunteerId,
+  canRespond = false,
   onClose,
 }: {
   event: CalendarEvent
   entries: ScheduleEntry[]
   selfVolunteerId?: number
+  /** When true, the member's own entry shows accept/decline controls. */
+  canRespond?: boolean
   onClose: () => void
 }) {
   const teammates = groupByVolunteer(entries)
@@ -90,13 +97,33 @@ export function EventScheduleReadout({
                 </p>
                 <div className="mt-1 space-y-1">
                   {teammate.entries.map((entry) => (
-                    <div key={entry.id} className="flex items-center justify-between gap-2">
-                      <p className="text-sm text-warm-green-800">
-                        {entry.role}
-                        {entry.part ? ` · ${entry.part}` : ''}
-                        {entry.instrument ? ` · ${entry.instrument}` : ''}
-                      </p>
-                      <AssignmentStatusBadge status={entry.status} />
+                    <div key={entry.id} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm text-warm-green-800">
+                          {entry.role}
+                          {entry.part ? ` · ${entry.part}` : ''}
+                          {entry.instrument ? ` · ${entry.instrument}` : ''}
+                        </p>
+                        <AssignmentStatusBadge status={entry.status} />
+                      </div>
+                      {entry.status === 'declined' && entry.responseReason && (
+                        <p className="text-xs italic text-burgundy-900">“{entry.responseReason}”</p>
+                      )}
+                      {entry.respondedAt && (
+                        <p className="text-xs text-warm-green-800/70">
+                          Responded {formatRespondedAt(entry.respondedAt)}
+                        </p>
+                      )}
+                      {isSelf && canRespond && (
+                        <div className="pt-1">
+                          <AssignmentResponseControls
+                            assignmentId={entry.id}
+                            eventId={event.id}
+                            status={entry.status}
+                            compact
+                          />
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

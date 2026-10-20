@@ -47,7 +47,7 @@ test('acknowledging with Accepted records the response', async ({ page }) => {
   await page.goto('/member/schedule')
   await page.getByRole('button', { name: 'Accept' }).click()
 
-  await expect(page.getByText('Accepted')).toBeVisible()
+  await expect(page.getByText('Accepted', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Decline' })).toBeHidden()
   expect(state.assignments[0]).toMatchObject({ status: 'accepted', response_reason: null })
 })
@@ -61,7 +61,7 @@ test('declining requires and stores a reason', async ({ page }) => {
   await page.getByLabel('Reason for declining').fill('Family trip that weekend')
   await page.getByRole('button', { name: 'Send decline' }).click()
 
-  await expect(page.getByText('Declined')).toBeVisible()
+  await expect(page.getByText('Declined', { exact: true })).toBeVisible()
   expect(state.assignments[0]).toMatchObject({
     status: 'declined',
     response_reason: 'Family trip that weekend',
