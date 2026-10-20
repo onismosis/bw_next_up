@@ -1,5 +1,13 @@
 const MERIDIEM = /(am|pm)\b/
 
+/** Local date-time with seconds, e.g. "Oct 4, 2026, 11:30:05 PM". */
+export function formatRespondedAt(iso: string): string {
+  return new Date(iso).toLocaleString('default', {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+  })
+}
+
 export function formatEventTime(raw: string): string {
   const trimmed = raw.trim()
   if (!trimmed) return ''

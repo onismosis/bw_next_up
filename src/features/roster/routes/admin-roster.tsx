@@ -108,6 +108,8 @@ export default function AdminRosterPage() {
               part: a.part,
               instrument: a.instrument,
               status: a.status,
+              responseReason: a.response_reason,
+              respondedAt: a.responded_at,
             })) ?? []
           }
           onClose={() => {

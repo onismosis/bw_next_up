@@ -6,6 +6,7 @@ import { useInitAuth } from '@/features/auth/hooks'
 import { queryClient } from '@/lib/queryClient'
 import { OfflineBanner } from '@/shared/ui/OfflineBanner'
 import { ErrorToast } from '@/shared/ui/ErrorToast'
+import { SuccessToast } from '@/shared/ui/SuccessToast'
 import { UpdateToast } from '@/shared/ui/UpdateToast'
 import { router } from './router'
 
@@ -34,6 +35,7 @@ export function AppProviders() {
       <OnlineRefresh />
       <OfflineBanner />
       <ErrorToast />
+      <SuccessToast />
       <UpdateToast />
       <RouterProvider router={router} />
       <Analytics />

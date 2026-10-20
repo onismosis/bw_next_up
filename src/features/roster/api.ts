@@ -16,11 +16,23 @@ export async function respondToAssignment(
     .update({
       status,
       response_reason: status === 'declined' ? (reason ?? null) : null,
+      responded_at: new Date().toISOString(),
     })
     .eq('id', id)
     .select()
     .single()
   if (error) throw error
+
+  // Once answered the member no longer needs their own assignment alert. Scoped
+  // to type='assignment' so admins' response alerts are never touched (RLS would
+  // block those anyway).
+  const { error: deleteError } = await supabase
+    .from('notification_log')
+    .delete()
+    .eq('assignment_id', id)
+    .eq('type', 'assignment')
+  if (deleteError) throw deleteError
+
   return data
 }
 

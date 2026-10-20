@@ -49,6 +49,15 @@ Notifications use a hybrid approach:
   - Notification includes the member's name, the blockout dates, and the reason.
   - This preference is per-admin — each admin can enable/disable independently.
 
+### US-5: As an admin, I want to know when a member declines or changes an answer so I can re-cover the slot.
+
+- **Acceptance Criteria:**
+  - Members can accept/decline from the calendar hover card, the event readout, the list card, and the assignment notification, and can change an existing answer any time before the event.
+  - Once a member responds, their own assignment notification is removed.
+  - A Postgres trigger on `assignments` update inserts an `assignment_response` alert for every admin with `notify_on_response` (default on) on a decline and on any change to an existing response; a first accept stays quiet.
+  - Repeated flips coalesce into one alert per member + event.
+  - The alert names the member, event, old → new status, and any decline reason, and links to `/admin/roster`.
+
 ## Technical Wireframe (Markdown)
 
 ```
@@ -90,6 +99,7 @@ create table notification_settings (
   reminder_time_minutes int default 60,
   notify_on_assignment  boolean default true,
   notify_on_blockout    boolean default false,
+  notify_on_response    boolean default true,   -- admins: alert on declines/response changes
   push_subscription     jsonb   -- Web Push API subscription object
 );
 ```
@@ -100,7 +110,7 @@ create table notification_settings (
 create table notification_log (
   id            bigint generated always as identity primary key,
   volunteer_id  bigint references volunteers(id) on delete cascade,
-  type          text not null check (type in ('reminder','assignment','blockout_alert')),
+  type          text not null check (type in ('reminder','assignment','blockout_alert','assignment_response')),
   title         text not null,
   message       text not null,
   link          text,            -- deep-link path e.g. '/my-schedule'
@@ -108,6 +118,9 @@ create table notification_log (
   created_at    timestamptz default now()
 );
 ```
+
+`notification_log` also carries `event_id`, `assignment_id`, and `subject_volunteer_id`
+(the member a `assignment_response` alert is about, used to coalesce repeated flips).
 
 ### RLS
 

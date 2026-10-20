@@ -1,29 +1,27 @@
 import { useMemo, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
 import type { AssignmentStatus } from '../api'
-import { useAssignments, useMyAssignments, useRespondToAssignment } from '../hooks'
+import { useAssignments, useMyAssignments } from '../hooks'
 import type { MyAssignment } from '../hooks'
+import { formatRespondedAt } from '../time'
+import { AssignmentResponseControls } from '../components/AssignmentResponseControls'
 import { AssignmentStatusBadge } from '../components/AssignmentStatusBadge'
 import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
 import { EventScheduleReadout } from '../components/EventScheduleReadout'
 
+interface MemberEventAssignment {
+  id: number
+  role: string
+  part: string | null
+  instrument: string | null
+  status: AssignmentStatus
+}
+
+interface MemberCalendarEvent extends CalendarEvent {
+  assignments: MemberEventAssignment[]
+}
+
 function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
-  const [declining, setDeclining] = useState(false)
-  const [reason, setReason] = useState('')
-  const respond = useRespondToAssignment(assignment.events?.id ?? 0)
-
-  const respondWith = (status: AssignmentStatus, withReason?: string) => {
-    respond.mutate(
-      { id: assignment.id, status, reason: withReason },
-      {
-        onSuccess: () => {
-          setDeclining(false)
-          setReason('')
-        },
-      },
-    )
-  }
-
   return (
     <div
       className="rounded-lg border border-warm-green-950/15 bg-white p-4"
@@ -45,68 +43,22 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
               “{assignment.response_reason}”
             </p>
           )}
+          {assignment.responded_at && (
+            <p className="mt-0.5 text-xs text-warm-green-800/70">
+              Responded {formatRespondedAt(assignment.responded_at)}
+            </p>
+          )}
         </div>
         <AssignmentStatusBadge status={assignment.status} />
       </div>
 
-      {assignment.status === 'pending' && (
-        <div className="mt-3 space-y-2">
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                respondWith('accepted')
-              }}
-              disabled={respond.isPending}
-              className="rounded-lg bg-cool-pine-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-cool-pine-950 disabled:opacity-50"
-            >
-              Accept
-            </button>
-            <button
-              onClick={() => {
-                setDeclining(true)
-              }}
-              disabled={respond.isPending}
-              className="rounded-lg border border-burgundy-900/30 px-3 py-1.5 text-sm font-medium text-burgundy-900 hover:bg-burgundy-900/10 disabled:opacity-50"
-            >
-              Decline
-            </button>
-          </div>
-          {declining && (
-            <div className="space-y-2">
-              <textarea
-                value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value)
-                }}
-                rows={2}
-                placeholder="Reason for declining (optional)"
-                aria-label="Reason for declining"
-                className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  onClick={() => {
-                    setDeclining(false)
-                    setReason('')
-                  }}
-                  className="rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm text-warm-green-800 hover:bg-warm-green-cream"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    respondWith('declined', reason.trim() || undefined)
-                  }}
-                  disabled={respond.isPending}
-                  className="rounded-lg bg-burgundy-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-burgundy-maroon disabled:opacity-50"
-                >
-                  Send decline
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <div className="mt-3">
+        <AssignmentResponseControls
+          assignmentId={assignment.id}
+          eventId={assignment.events?.id ?? 0}
+          status={assignment.status}
+        />
+      </div>
     </div>
   )
 }
@@ -119,13 +71,28 @@ export default function MemberSchedulePage() {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
 
   const scheduledEvents = useMemo(() => {
-    const byId = new Map<number, CalendarEvent>()
+    const byId = new Map<number, MemberCalendarEvent>()
     for (const assignment of assignments) {
       const event = assignment.events
       if (!event) continue
-      if (!byId.has(event.id)) {
-        byId.set(event.id, { id: event.id, date: event.date, name: event.name, time: event.time })
+      let entry = byId.get(event.id)
+      if (!entry) {
+        entry = {
+          id: event.id,
+          date: event.date,
+          name: event.name,
+          time: event.time,
+          assignments: [],
+        }
+        byId.set(event.id, entry)
       }
+      entry.assignments.push({
+        id: assignment.id,
+        role: assignment.role,
+        part: assignment.part,
+        instrument: assignment.instrument,
+        status: assignment.status,
+      })
     }
     return [...byId.values()]
   }, [assignments])
@@ -180,7 +147,30 @@ export default function MemberSchedulePage() {
               You have no scheduled events to show on the calendar.
             </p>
           )}
-          <CalendarGrid events={scheduledEvents} onSelectEvent={setSelectedEvent} />
+          <CalendarGrid
+            events={scheduledEvents}
+            onSelectEvent={setSelectedEvent}
+            renderEventActions={(event) => (
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-warm-green-950">{event.name}</p>
+                {event.assignments.map((a) => (
+                  <div key={a.id} className="space-y-1">
+                    <p className="text-xs text-warm-green-800">
+                      {a.role}
+                      {a.part ? ` · ${a.part}` : ''}
+                      {a.instrument ? ` · ${a.instrument}` : ''}
+                    </p>
+                    <AssignmentResponseControls
+                      assignmentId={a.id}
+                      eventId={event.id}
+                      status={a.status}
+                      compact
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          />
         </>
       )}
 
@@ -188,6 +178,7 @@ export default function MemberSchedulePage() {
         <EventScheduleReadout
           event={selectedEvent}
           selfVolunteerId={volunteerId}
+          canRespond
           entries={
             selectedAssignments.data?.map((a) => ({
               id: a.id,
@@ -197,6 +188,8 @@ export default function MemberSchedulePage() {
               part: a.part,
               instrument: a.instrument,
               status: a.status,
+              responseReason: a.response_reason,
+              respondedAt: a.responded_at,
             })) ?? []
           }
           onClose={() => {

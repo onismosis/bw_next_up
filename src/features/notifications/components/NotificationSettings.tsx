@@ -69,6 +69,25 @@ export function NotificationSettings() {
           </label>
         )}
 
+        {isAdmin && (
+          <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
+            <span className="text-sm text-warm-green-800">
+              Response alerts (admin)
+              <span className="mt-0.5 block text-xs text-warm-green-800/70">
+                Tells you when a member declines or changes an answer before the event.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={settings?.notify_on_response ?? true}
+              onChange={(e) => {
+                upsert.mutate({ notify_on_response: e.target.checked })
+              }}
+              className="mt-1 rounded"
+            />
+          </label>
+        )}
+
         <div className="flex items-center justify-between px-4 py-3">
           <span className="text-sm text-warm-green-800">Reminder lead time</span>
           <select
