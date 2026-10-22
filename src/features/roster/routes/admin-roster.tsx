@@ -3,9 +3,14 @@ import { useSession } from '@/features/auth/hooks'
 import { useVolunteers } from '@/features/members/hooks'
 import { BlockoutsDialog } from '@/features/blockouts/components/BlockoutsDialog'
 import { useAssignments, useVolunteerSchedule } from '../hooks'
+import { AssignmentHoverCard, type HoverAssignment } from '../components/AssignmentHoverCard'
 import { CalendarView } from '../components/CalendarView'
 import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
 import { EventScheduleReadout } from '../components/EventScheduleReadout'
+
+interface MemberCalendarEvent extends CalendarEvent {
+  assignments: HoverAssignment[]
+}
 
 export default function AdminRosterPage() {
   const session = useSession()
@@ -19,20 +24,32 @@ export default function AdminRosterPage() {
 
   const viewingId = targetId ?? adminId
   const { data: schedule = [] } = useVolunteerSchedule(memberView ? viewingId : 0)
+  // Responding from the roster is limited to the admin's own schedule.
+  const canRespond = memberView && viewingId === adminId
 
   const scheduledEvents = useMemo(() => {
-    const byId = new Map<number, CalendarEvent>()
+    const byId = new Map<number, MemberCalendarEvent>()
     for (const assignment of schedule) {
       const event = assignment.events
       if (!event) continue
-      if (!byId.has(event.id)) {
-        byId.set(event.id, {
+      let entry = byId.get(event.id)
+      if (!entry) {
+        entry = {
           id: event.id,
           date: event.date,
           name: event.name,
           time: event.time,
-        })
+          assignments: [],
+        }
+        byId.set(event.id, entry)
       }
+      entry.assignments.push({
+        id: assignment.id,
+        role: assignment.role,
+        part: assignment.part,
+        instrument: assignment.instrument,
+        status: assignment.status,
+      })
     }
     return [...byId.values()]
   }, [schedule])
@@ -68,7 +85,8 @@ export default function AdminRosterPage() {
       {memberView ? (
         <div className="space-y-3">
           <p className="text-sm text-warm-green-800/70">
-            Showing only the days this member is scheduled. Read-only preview.
+            Showing only the days this member is scheduled.{' '}
+            {canRespond ? 'You can respond to your own assignments here.' : 'Read-only preview.'}
           </p>
           <select
             aria-label="View member schedule"
@@ -89,7 +107,21 @@ export default function AdminRosterPage() {
             <p className="text-sm text-warm-green-800/70">No scheduled events for this member.</p>
           )}
 
-          <CalendarGrid events={scheduledEvents} onSelectEvent={setSelectedEvent} />
+          <CalendarGrid
+            events={scheduledEvents}
+            onSelectEvent={setSelectedEvent}
+            renderEventActions={
+              canRespond
+                ? (event) => (
+                    <AssignmentHoverCard
+                      eventName={event.name}
+                      eventId={event.id}
+                      assignments={event.assignments}
+                    />
+                  )
+                : undefined
+            }
+          />
         </div>
       ) : (
         <CalendarView />
@@ -99,6 +131,7 @@ export default function AdminRosterPage() {
         <EventScheduleReadout
           event={selectedEvent}
           selfVolunteerId={viewingId}
+          canRespond={canRespond}
           entries={
             selectedAssignments.data?.map((a) => ({
               id: a.id,
