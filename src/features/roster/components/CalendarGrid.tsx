@@ -71,6 +71,10 @@ export function CalendarGrid<T extends CalendarEvent>({
   }
 
   const hoveredEvent = hovered ? events.find((event) => event.id === hovered.eventId) : undefined
+  // Resolve before the portal so a card may opt out per event (e.g. no own
+  // assignment on that event) without leaving an empty floating box.
+  const hoveredActions =
+    renderEventActions && hoveredEvent ? renderEventActions(hoveredEvent) : null
 
   const daysInMonth = getDaysInMonth(year, month)
   const firstDay = getFirstDayOfMonth(year, month)
@@ -187,9 +191,8 @@ export function CalendarGrid<T extends CalendarEvent>({
         })}
       </div>
 
-      {renderEventActions &&
+      {hoveredActions &&
         hovered &&
-        hoveredEvent &&
         createPortal(
           <div
             className="fixed z-50 rounded-xl border border-warm-green-950/15 bg-white p-3 shadow-xl"
@@ -199,7 +202,7 @@ export function CalendarGrid<T extends CalendarEvent>({
             onFocus={cancelClose}
             onBlur={scheduleClose}
           >
-            {renderEventActions(hoveredEvent)}
+            {hoveredActions}
           </div>,
           document.body,
         )}

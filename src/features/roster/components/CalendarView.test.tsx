@@ -23,9 +23,17 @@ const events: Event[] = [
   },
 ]
 
+const mocks = vi.hoisted(() => ({ mine: [] as unknown[] }))
+
 vi.mock('../hooks', () => ({
   useEvents: () => ({ data: events }),
   useCreateEvent: () => ({ mutate: vi.fn() }),
+  useMyAssignments: () => ({ data: mocks.mine }),
+  useRespondToAssignment: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
+vi.mock('@/features/auth/hooks', () => ({
+  useSession: () => ({ status: 'authenticated', volunteerId: 9, role: 'admin' }),
 }))
 
 vi.mock('./EventDetailPanel', () => ({
@@ -41,6 +49,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  mocks.mine = []
   vi.useRealTimers()
 })
 
@@ -85,5 +94,45 @@ describe('calendar event selection', () => {
     expect(screen.getByRole('dialog').textContent).toContain('New Event')
     expect(screen.getByRole('dialog').textContent).toContain('2026-10-04')
     expect(screen.getByLabelText('Event time')).toBeTruthy()
+  })
+
+  it('offers accept/decline on hover for an event the admin is assigned to', async () => {
+    mocks.mine = [
+      {
+        id: 11,
+        event_id: 1,
+        volunteer_id: 9,
+        role: 'BGV',
+        part: null,
+        instrument: null,
+        status: 'pending',
+        response_reason: null,
+        responded_at: null,
+        created_at: '2026-09-30T00:00:00Z',
+        events: {
+          id: 1,
+          date: '2026-10-04',
+          name: 'Morning Worship',
+          time: null,
+        },
+      },
+    ]
+    const user = userEvent.setup()
+    render(<CalendarView />)
+
+    await user.hover(screen.getByRole('button', { name: /Morning Worship/ }))
+
+    expect(await screen.findByRole('button', { name: 'Accept' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
+  })
+
+  it('shows no response card for an event the admin is not assigned to', async () => {
+    mocks.mine = []
+    const user = userEvent.setup()
+    render(<CalendarView />)
+
+    await user.hover(screen.getByRole('button', { name: /Evening Worship/ }))
+
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
   })
 })

@@ -123,6 +123,45 @@ test('a member can change a recorded response from the list card', async ({ page
   })
 })
 
+test('an admin can accept from the Roster calendar for their own assignment', async ({ page }) => {
+  await installAuth(page, adminVolunteer)
+  const state = mockSupabaseRest(page, {
+    volunteers: [{ ...adminVolunteer }, { ...memberVolunteer }],
+    events: [event],
+    assignments: [{ ...memberAssignment, volunteer_id: adminVolunteer.id }],
+  })
+
+  await page.goto('/admin/roster')
+  await goToCalendarMonth(page, event.date)
+  await page.getByRole('button', { name: /Sunday Worship/ }).hover()
+  await page.getByRole('button', { name: 'Accept' }).click()
+
+  await expect(page.getByText('Assignment accepted.')).toBeVisible()
+  expect(state.assignments[0]).toMatchObject({ status: 'accepted' })
+})
+
+test('the admin Member view responds only for the admin themselves', async ({ page }) => {
+  await installAuth(page, adminVolunteer)
+  mockSupabaseRest(page, {
+    volunteers: [{ ...adminVolunteer }, { ...memberVolunteer }],
+    events: [event],
+    assignments: [
+      { ...memberAssignment, volunteer_id: adminVolunteer.id },
+      { ...memberAssignment, id: 12, volunteer_id: memberVolunteer.id },
+    ],
+  })
+
+  await page.goto('/admin/roster')
+  await page.getByLabel('Member view').check()
+  await goToCalendarMonth(page, event.date)
+  await page.getByRole('button', { name: /Sunday Worship/ }).hover()
+  await expect(page.getByRole('button', { name: 'Accept' })).toBeVisible()
+
+  await page.getByLabel('View member schedule').selectOption(String(memberVolunteer.id))
+  await page.getByRole('button', { name: /Sunday Worship/ }).hover()
+  await expect(page.getByRole('button', { name: 'Accept' })).toHaveCount(0)
+})
+
 test('an admin sees a response alert without member accept/decline controls', async ({ page }) => {
   await installAuth(page, adminVolunteer)
   mockSupabaseRest(page, {

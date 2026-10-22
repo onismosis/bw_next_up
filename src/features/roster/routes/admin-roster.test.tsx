@@ -70,8 +70,10 @@ vi.mock('@/features/members/hooks', () => ({
 vi.mock('../hooks', () => ({
   useEvents: () => ({ data: [] }),
   useCreateEvent: () => ({ mutate: vi.fn(), isPending: false }),
+  useMyAssignments: () => ({ data: [] }),
   useVolunteerSchedule: () => ({ data: mocks.schedule }),
   useAssignments: () => ({ data: mocks.teammates }),
+  useRespondToAssignment: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
 vi.mock('@/features/blockouts/hooks', () => ({
@@ -110,6 +112,31 @@ describe('admin roster member view', () => {
     expect(dialog.textContent).toContain('Bob')
     expect(dialog.textContent).toContain('BGV')
     expect(dialog.textContent).toContain('Drums')
+  })
+
+  it('lets the admin respond to their own assignment from the member view', async () => {
+    const user = userEvent.setup()
+    render(<AdminRosterPage />)
+
+    await user.click(screen.getByLabelText('Member view'))
+    await user.hover(screen.getByRole('button', { name: /Sunday Worship/ }))
+
+    expect(await screen.findByRole('button', { name: 'Change response' })).toBeTruthy()
+  })
+
+  it('keeps another member read-only in the member view', async () => {
+    const user = userEvent.setup()
+    render(<AdminRosterPage />)
+
+    await user.click(screen.getByLabelText('Member view'))
+    await user.selectOptions(screen.getByLabelText('View member schedule'), '10')
+    await user.hover(screen.getByRole('button', { name: /Sunday Worship/ }))
+
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Change response' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+    expect(screen.getByRole('dialog').textContent).toContain('Bob')
   })
 
   it('lets an admin manage their own blockouts from the roster view', async () => {

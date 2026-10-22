@@ -4,6 +4,7 @@ import type { AssignmentStatus } from '../api'
 import { useAssignments, useMyAssignments } from '../hooks'
 import type { MyAssignment } from '../hooks'
 import { formatRespondedAt } from '../time'
+import { AssignmentHoverCard } from '../components/AssignmentHoverCard'
 import { AssignmentResponseControls } from '../components/AssignmentResponseControls'
 import { AssignmentStatusBadge } from '../components/AssignmentStatusBadge'
 import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
@@ -151,24 +152,11 @@ export default function MemberSchedulePage() {
             events={scheduledEvents}
             onSelectEvent={setSelectedEvent}
             renderEventActions={(event) => (
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-warm-green-950">{event.name}</p>
-                {event.assignments.map((a) => (
-                  <div key={a.id} className="space-y-1">
-                    <p className="text-xs text-warm-green-800">
-                      {a.role}
-                      {a.part ? ` · ${a.part}` : ''}
-                      {a.instrument ? ` · ${a.instrument}` : ''}
-                    </p>
-                    <AssignmentResponseControls
-                      assignmentId={a.id}
-                      eventId={event.id}
-                      status={a.status}
-                      compact
-                    />
-                  </div>
-                ))}
-              </div>
+              <AssignmentHoverCard
+                eventName={event.name}
+                eventId={event.id}
+                assignments={event.assignments}
+              />
             )}
           />
         </>

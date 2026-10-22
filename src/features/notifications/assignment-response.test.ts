@@ -102,6 +102,7 @@ describe.skipIf(process.env.NOTIFICATION_SQL_TESTS !== '1')(
     })
 
     beforeEach(() => {
+      sql("create or replace function auth.uid() returns uuid language sql as 'select null::uuid';")
       sql(
         "truncate public.events, auth.users restart identity cascade; insert into auth.users (id, email) values ('11111111-1111-4111-8111-111111111111', 'admin@example.test'), ('22222222-2222-4222-8222-222222222222', 'member@example.test'); insert into public.events (name, date) values ('Sunday Worship', '2026-10-04');",
       )
@@ -160,6 +161,17 @@ describe.skipIf(process.env.NOTIFICATION_SQL_TESTS !== '1')(
       )
       assignMember()
       sql("update public.assignments set status = 'declined' where volunteer_id = 2;")
+      expect(adminResponseCount()).toBe('0')
+    })
+
+    it('skips the admin who recorded the response', () => {
+      // Pretend the admin (volunteer 1) is the caller recording their own answer.
+      sql(
+        "create or replace function auth.uid() returns uuid language sql as 'select ''11111111-1111-4111-8111-111111111111''::uuid';",
+      )
+      // Admin 1 is the volunteer responding to their own assignment.
+      sql("insert into public.assignments (event_id, volunteer_id, role) values (1, 1, 'BGV');")
+      sql("update public.assignments set status = 'declined' where volunteer_id = 1;")
       expect(adminResponseCount()).toBe('0')
     })
   },

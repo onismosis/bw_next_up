@@ -1,9 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useSession } from '@/features/auth/hooks'
 import type { Event } from '../api'
-import { useEvents, useCreateEvent } from '../hooks'
+import { useEvents, useCreateEvent, useMyAssignments } from '../hooks'
 import { formatEventTime } from '../time'
+import { AssignmentHoverCard, type HoverAssignment } from './AssignmentHoverCard'
 import { CalendarGrid } from './CalendarGrid'
 import { EventDetailPanel } from './EventDetailPanel'
+
+type CalendarEventWithMine = Event & { assignments: HoverAssignment[] }
 
 export function CalendarView() {
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
@@ -13,10 +17,34 @@ export function CalendarView() {
   const { data: events = [] } = useEvents()
   const createEvent = useCreateEvent()
 
+  const session = useSession()
+  const volunteerId = session.status === 'authenticated' ? session.volunteerId : 0
+  const { data: myAssignments = [] } = useMyAssignments(volunteerId)
+
+  // Admins are volunteers too: attach their own assignment(s) to each event so
+  // the calendar can offer accept/decline for the events they serve.
+  const eventsWithMine = useMemo<CalendarEventWithMine[]>(() => {
+    const byEvent = new Map<number, HoverAssignment[]>()
+    for (const assignment of myAssignments) {
+      const event = assignment.events
+      if (!event) continue
+      const entries = byEvent.get(event.id) ?? []
+      entries.push({
+        id: assignment.id,
+        role: assignment.role,
+        part: assignment.part,
+        instrument: assignment.instrument,
+        status: assignment.status,
+      })
+      byEvent.set(event.id, entries)
+    }
+    return events.map((event) => ({ ...event, assignments: byEvent.get(event.id) ?? [] }))
+  }, [events, myAssignments])
+
   return (
     <div className="space-y-4">
       <CalendarGrid
-        events={events}
+        events={eventsWithMine}
         onSelectDay={(date, eventsOnDay) => {
           if (eventsOnDay.length === 1 && eventsOnDay[0]) {
             setSelectedEvent(eventsOnDay[0])
@@ -28,6 +56,15 @@ export function CalendarView() {
         }}
         onSelectEvent={setSelectedEvent}
         onCreateEvent={setCreatingForDate}
+        renderEventActions={(event) =>
+          event.assignments.length === 0 ? null : (
+            <AssignmentHoverCard
+              eventName={event.name}
+              eventId={event.id}
+              assignments={event.assignments}
+            />
+          )
+        }
       />
 
       {creatingForDate && (
