@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { matchPath, Navigate, NavLink, Outlet, useLoaderData, useLocation } from 'react-router-dom'
+import type { requireMemberLoader } from '@/features/auth/loaders'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { useInstallPrompt } from '@/shared/hooks/useInstallPrompt'
 import { supabase } from '@/lib/supabase'
@@ -13,6 +14,28 @@ const navItems = [
 
 export function MemberLayout() {
   const { isInstallable, prompt } = useInstallPrompt()
+  const { role } = useLoaderData<typeof requireMemberLoader>()
+  const location = useLocation()
+
+  if (role === 'admin') {
+    const isSchedule =
+      matchPath('/member', location.pathname) ?? matchPath('/member/schedule', location.pathname)
+    const isBlockouts = matchPath('/member/blockouts', location.pathname)
+    if (isSchedule || isBlockouts) {
+      const search = new URLSearchParams(location.search)
+      search.set('view', 'mine')
+      return (
+        <Navigate
+          replace
+          to={{
+            pathname: isSchedule ? '/admin/roster' : '/admin/blockouts',
+            search: search.toString(),
+            hash: location.hash,
+          }}
+        />
+      )
+    }
+  }
 
   const signOut = () => {
     void supabase.auth.signOut()

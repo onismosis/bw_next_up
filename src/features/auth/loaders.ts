@@ -27,5 +27,5 @@ export async function requireMemberLoader() {
 
   if (!volunteer) return redirect('/login')
 
-  return null
+  return { role: volunteer.role }
 }

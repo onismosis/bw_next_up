@@ -145,6 +145,7 @@ const VOLUNTEERS_RELATIONS = {
 
 const RELATIONS: Record<string, Record<string, Relation>> = {
   assignments: VOLUNTEERS_RELATIONS,
+  blockouts: { volunteers: VOLUNTEERS_RELATIONS.volunteers },
   events: {},
   songs: {
     song_links: { column: 'song_id', table: 'song_links', kind: 'many' },

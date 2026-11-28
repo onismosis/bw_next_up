@@ -41,6 +41,7 @@ export function EventScheduleReadout({
   entries,
   selfVolunteerId,
   canRespond = false,
+  collapseTeam = false,
   onClose,
   isLoading,
   isError,
@@ -50,6 +51,7 @@ export function EventScheduleReadout({
   selfVolunteerId?: number
   /** When true, the member's own entry shows accept/decline controls. */
   canRespond?: boolean
+  collapseTeam?: boolean
   onClose: () => void
   isLoading?: boolean
   isError?: boolean
@@ -57,6 +59,62 @@ export function EventScheduleReadout({
   const teammates = groupByVolunteer(entries)
   if (canRespond) {
     teammates.sort((a, b) => Number(b.id === selfVolunteerId) - Number(a.id === selfVolunteerId))
+  }
+
+  const self = collapseTeam
+    ? teammates.find((teammate) => teammate.id === selfVolunteerId)
+    : undefined
+  const team = self ? teammates.filter((teammate) => teammate !== self) : teammates
+
+  const renderTeammate = (teammate: Teammate) => {
+    const isSelf = teammate.id === selfVolunteerId
+    return (
+      <div
+        key={teammate.id}
+        className={`rounded-lg border px-3 py-2 ${
+          isSelf
+            ? 'border-warm-green-600/40 bg-warm-green-600/10'
+            : 'border-warm-green-950/10 bg-warm-green-cream'
+        }`}
+      >
+        <p className="wrap-anywhere text-sm font-medium text-warm-green-950">
+          {teammate.name}
+          {isSelf ? ' (you)' : ''}
+        </p>
+        <div className="mt-1 space-y-1">
+          {teammate.entries.map((entry) => (
+            <div key={entry.id} className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-warm-green-800">
+                  {entry.role}
+                  {entry.part ? ` · ${entry.part}` : ''}
+                  {entry.instrument ? ` · ${entry.instrument}` : ''}
+                </p>
+                <AssignmentStatusBadge status={entry.status} />
+              </div>
+              {entry.status === 'declined' && entry.responseReason && (
+                <p className="text-xs italic text-burgundy-900">“{entry.responseReason}”</p>
+              )}
+              {entry.respondedAt && (
+                <p className="text-xs text-warm-green-800/70">
+                  Responded {formatRespondedAt(entry.respondedAt)}
+                </p>
+              )}
+              {isSelf && canRespond && (
+                <div className="pt-1">
+                  <AssignmentResponseControls
+                    assignmentId={entry.id}
+                    eventId={event.id}
+                    status={entry.status}
+                    inlineFeedback
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -71,56 +129,17 @@ export function EventScheduleReadout({
         {!isLoading && !isError && teammates.length === 0 && (
           <p className="text-sm text-warm-green-800/70">No volunteers scheduled yet.</p>
         )}
-        {teammates.map((teammate) => {
-          const isSelf = teammate.id === selfVolunteerId
-          return (
-            <div
-              key={teammate.id}
-              className={`rounded-lg border px-3 py-2 ${
-                isSelf
-                  ? 'border-warm-green-600/40 bg-warm-green-600/10'
-                  : 'border-warm-green-950/10 bg-warm-green-cream'
-              }`}
-            >
-              <p className="wrap-anywhere text-sm font-medium text-warm-green-950">
-                {teammate.name}
-                {isSelf ? ' (you)' : ''}
-              </p>
-              <div className="mt-1 space-y-1">
-                {teammate.entries.map((entry) => (
-                  <div key={entry.id} className="space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm text-warm-green-800">
-                        {entry.role}
-                        {entry.part ? ` · ${entry.part}` : ''}
-                        {entry.instrument ? ` · ${entry.instrument}` : ''}
-                      </p>
-                      <AssignmentStatusBadge status={entry.status} />
-                    </div>
-                    {entry.status === 'declined' && entry.responseReason && (
-                      <p className="text-xs italic text-burgundy-900">“{entry.responseReason}”</p>
-                    )}
-                    {entry.respondedAt && (
-                      <p className="text-xs text-warm-green-800/70">
-                        Responded {formatRespondedAt(entry.respondedAt)}
-                      </p>
-                    )}
-                    {isSelf && canRespond && (
-                      <div className="pt-1">
-                        <AssignmentResponseControls
-                          assignmentId={entry.id}
-                          eventId={event.id}
-                          status={entry.status}
-                          inlineFeedback
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )
-        })}
+        {self && renderTeammate(self)}
+        {collapseTeam && team.length > 0 ? (
+          <details className="rounded-lg border border-warm-green-950/15 px-3">
+            <summary className="cursor-pointer rounded-md text-sm font-medium leading-11 text-warm-green-800">
+              Team roster
+            </summary>
+            <div className="space-y-2 pb-3">{team.map(renderTeammate)}</div>
+          </details>
+        ) : (
+          team.map(renderTeammate)
+        )}
       </div>
     </Modal>
   )
