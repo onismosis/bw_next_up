@@ -2,32 +2,30 @@
 // Triggered by a database webhook on notification_log INSERT.
 // Reads push_subscription from notification_settings and sends a Web Push notification.
 
+import { timingSafeEqual } from 'node:crypto'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-interface NotificationLogRow {
-  id: number
-  volunteer_id: number
-  type: string
-  title: string
-  message: string
-  link: string | null
-}
-
-interface WebhookPayload {
-  type: 'INSERT'
-  table: string
-  record: NotificationLogRow
-}
+const encoder = new TextEncoder()
 
 Deno.serve(async (req: Request) => {
-  try {
-    const payload = (await req.json()) as WebhookPayload
+  const secret = Deno.env.get('WEB_PUSH_WEBHOOK_SECRET')
+  const supplied = req.headers.get('x-webhook-secret')
+  if (!secret || !supplied) return new Response('Unauthorized', { status: 401 })
+  const expected = encoder.encode(secret)
+  const actual = encoder.encode(supplied)
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+    return new Response('Unauthorized', { status: 401 })
+  }
 
-    if (payload.type !== 'INSERT' || payload.table !== 'notification_log') {
+  try {
+    const payload = await req.json()
+    if (payload?.type !== 'INSERT' || payload?.table !== 'notification_log') {
       return new Response('Ignored', { status: 200 })
     }
-
-    const { record } = payload
+    const id = payload.record?.id
+    if (!Number.isSafeInteger(id) || id < 1) {
+      return new Response('Invalid notification ID', { status: 400 })
+    }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -36,12 +34,23 @@ Deno.serve(async (req: Request) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const { data: settings } = await supabase
+    const { data: record, error: notificationError } = await supabase
+      .from('notification_log')
+      .select('volunteer_id, type, title, message, link')
+      .eq('id', id)
+      .maybeSingle()
+    if (notificationError) throw notificationError
+    if (!record || record.type.startsWith('membership_')) {
+      return new Response('Ignored', { status: 200 })
+    }
+
+    const { data: settings, error: settingsError } = await supabase
       .from('notification_settings')
       .select('push_subscription, enabled')
       .eq('volunteer_id', record.volunteer_id)
       .maybeSingle()
 
+    if (settingsError) throw settingsError
     if (!settings?.enabled || !settings.push_subscription) {
       return new Response('No push subscription', { status: 200 })
     }
