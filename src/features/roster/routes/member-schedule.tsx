@@ -51,7 +51,7 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
   )
 }
 
-export default function MemberSchedulePage() {
+export default function MemberSchedulePage({ personalView = false }: { personalView?: boolean }) {
   const session = useSession()
   const volunteerId = session.status === 'authenticated' ? session.volunteerId : 0
   const [view, setView] = useState<'list' | 'calendar'>('list')
@@ -83,8 +83,8 @@ export default function MemberSchedulePage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-warm-green-950">My Schedule</h1>
-        <div className="flex rounded-lg border border-warm-green-950/15 bg-white p-0.5 text-sm">
+        {!personalView && <h1 className="text-xl font-bold text-warm-green-950">My Schedule</h1>}
+        <div className="ml-auto flex rounded-lg border border-warm-green-950/15 bg-white p-0.5 text-sm">
           {(['list', 'calendar'] as const).map((option) => (
             <button
               key={option}
@@ -150,6 +150,7 @@ export default function MemberSchedulePage() {
           event={selectedEvent}
           selfVolunteerId={volunteerId}
           canRespond={selectedEvent.date >= localDateKey()}
+          collapseTeam={personalView}
           isLoading={selectedAssignments.isLoading}
           isError={selectedAssignments.isError}
           entries={

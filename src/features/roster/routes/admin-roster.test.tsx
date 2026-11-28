@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminRosterPage from './admin-roster'
 
@@ -98,7 +99,7 @@ afterEach(() => {
 describe('admin roster member view', () => {
   it('shows only the selected member schedule when the toggle is on', async () => {
     const user = userEvent.setup()
-    render(<AdminRosterPage />)
+    render(<AdminRosterPage />, { wrapper: MemoryRouter })
 
     expect(screen.queryByLabelText('View member schedule')).toBeNull()
 
@@ -112,7 +113,7 @@ describe('admin roster member view', () => {
 
   it('shows every teammate and their roles when a member event is selected', async () => {
     const user = userEvent.setup()
-    render(<AdminRosterPage />)
+    render(<AdminRosterPage />, { wrapper: MemoryRouter })
 
     await user.click(screen.getByLabelText('Member view'))
     await user.click(screen.getByRole('button', { name: /^Sunday Worship(?!.*2026-10-04)/ }))
@@ -126,7 +127,7 @@ describe('admin roster member view', () => {
 
   it('lets the admin respond to their own assignment from the member view', async () => {
     const user = userEvent.setup()
-    render(<AdminRosterPage />)
+    render(<AdminRosterPage />, { wrapper: MemoryRouter })
 
     await user.click(screen.getByLabelText('Member view'))
     await user.hover(screen.getByRole('button', { name: /^Sunday Worship(?!.*2026-10-04)/ }))
@@ -136,7 +137,7 @@ describe('admin roster member view', () => {
 
   it('keeps another member read-only in the member view', async () => {
     const user = userEvent.setup()
-    render(<AdminRosterPage />)
+    render(<AdminRosterPage />, { wrapper: MemoryRouter })
 
     await user.click(screen.getByLabelText('Member view'))
     await user.selectOptions(screen.getByLabelText('View member schedule'), '10')
@@ -151,7 +152,7 @@ describe('admin roster member view', () => {
 
   it('lets an admin manage their own blockouts from the roster view', async () => {
     const user = userEvent.setup()
-    render(<AdminRosterPage />)
+    render(<AdminRosterPage />, { wrapper: MemoryRouter })
 
     await user.click(screen.getByRole('button', { name: 'Block out dates' }))
 

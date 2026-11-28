@@ -5,8 +5,7 @@ import { supabase } from '@/lib/supabase'
 import upNextLogo from '@/assets/up_next.webp'
 
 const navItems = [
-  { to: '/admin/roster', label: 'Roster' },
-  { to: '/member/schedule', label: 'My Schedule' },
+  { to: '/admin/roster', label: 'Schedule' },
   { to: '/admin/members', label: 'Members' },
   { to: '/admin/blockouts', label: 'Blockouts' },
   { to: '/admin/tally', label: 'Tally' },

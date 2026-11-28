@@ -1,5 +1,6 @@
 import { localDateKey } from '@/shared/date'
 import { useMemo, useState } from 'react'
+import { AdminView } from '@/app/layouts/AdminView'
 import { useSession } from '@/features/auth/hooks'
 import { useVolunteers } from '@/features/members/hooks'
 import { BlockoutsDialog } from '@/features/blockouts/components/BlockoutsDialog'
@@ -8,12 +9,23 @@ import { AssignmentHoverCard, type HoverAssignment } from '../components/Assignm
 import { CalendarView } from '../components/CalendarView'
 import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
 import { EventScheduleReadout } from '../components/EventScheduleReadout'
+import MemberSchedulePage from './member-schedule'
 
 interface MemberCalendarEvent extends CalendarEvent {
   assignments: HoverAssignment[]
 }
 
 export default function AdminRosterPage() {
+  return (
+    <AdminView
+      title="Schedule"
+      mine={<MemberSchedulePage personalView />}
+      team={<TeamSchedule />}
+    />
+  )
+}
+
+function TeamSchedule() {
   const session = useSession()
   const adminId = session.status === 'authenticated' ? session.volunteerId : 0
   const { data: volunteers = [] } = useVolunteers()
@@ -59,28 +71,25 @@ export default function AdminRosterPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-warm-green-950">Roster</h1>
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => {
-              setManagingBlockouts(true)
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button
+          onClick={() => {
+            setManagingBlockouts(true)
+          }}
+          className="min-h-11 rounded-lg border border-warm-green-950/15 px-3 text-sm font-medium text-warm-green-800 hover:bg-warm-green-cream"
+        >
+          Block out dates
+        </button>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-warm-green-800">
+          <input
+            type="checkbox"
+            checked={memberView}
+            onChange={(e) => {
+              setMemberView(e.target.checked)
             }}
-            className="rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm font-medium text-warm-green-800 hover:bg-warm-green-cream"
-          >
-            Block out dates
-          </button>
-          <label className="flex items-center gap-2 text-sm font-medium text-warm-green-800">
-            <input
-              type="checkbox"
-              checked={memberView}
-              onChange={(e) => {
-                setMemberView(e.target.checked)
-              }}
-            />
-            Member view
-          </label>
-        </div>
+          />
+          Member view
+        </label>
       </div>
 
       {memberView ? (
