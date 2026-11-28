@@ -109,6 +109,7 @@ export function CalendarView() {
       {selectedEvent && (
         <EventDetailPanel
           event={selectedEvent}
+          selfVolunteerId={volunteerId}
           onClose={() => {
             setSelectedEvent(null)
           }}

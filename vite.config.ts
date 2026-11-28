@@ -9,6 +9,7 @@ export default defineConfig({
   // Vitest picks up co-located unit tests; Playwright owns e2e/*.spec.ts.
   test: {
     exclude: ['node_modules/**', 'e2e/**'],
+    setupFiles: ['./src/test/browser-apis.ts'],
     // CI has no .env.local; give tests valid Supabase env values. Tests that
     // need specific values mock '@/lib/env' themselves.
     env: {

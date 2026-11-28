@@ -95,18 +95,11 @@ describe('SongCard clickable card', () => {
     vi.unstubAllGlobals()
   })
 
-  it('opens the first song link when the card is clicked', () => {
-    const open = vi.fn()
-    vi.stubGlobal('open', open)
+  it('links the song title to the first song link', () => {
     renderCard()
-
-    fireEvent.click(screen.getByRole('link', { name: 'Open Free Indeed' }))
-
-    expect(open).toHaveBeenCalledWith(
-      'https://open.spotify.com/track/xyz',
-      '_blank',
-      'noopener,noreferrer',
-    )
+    const link = screen.getByRole('link', { name: 'Open Free Indeed' })
+    expect(link.getAttribute('href')).toBe('https://open.spotify.com/track/xyz')
+    expect(link.getAttribute('target')).toBe('_blank')
   })
 
   it('does not open a link when a tag is clicked', () => {

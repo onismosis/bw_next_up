@@ -43,6 +43,7 @@ vi.mock('./EventDetailPanel', () => ({
 }))
 
 beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 9, 1, 12))
 })
@@ -51,6 +52,7 @@ afterEach(() => {
   cleanup()
   mocks.mine = []
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('calendar event selection', () => {

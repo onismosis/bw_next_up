@@ -29,6 +29,7 @@ const notification: NotificationLogEntry = {
   link: '/member/schedule',
   event_id: 3,
   assignment_id: 11,
+  subject_volunteer_id: null,
   read: false,
   created_at: '2026-11-01T00:00:00Z',
 }
@@ -43,6 +44,7 @@ const detail = {
     instrument: null,
     status: 'pending' as const,
     response_reason: null,
+    responded_at: null,
     created_at: '2026-11-01T00:00:00Z',
     events: { id: 3, date: '2026-12-06', name: 'Sunday Worship' },
     volunteers: { name: 'Mia Member', vocal_parts: ['Alto'], instruments: [] },
@@ -57,6 +59,7 @@ const detail = {
       instrument: null,
       status: 'pending' as const,
       response_reason: null,
+      responded_at: null,
       created_at: '2026-11-01T00:00:00Z',
       volunteers: { name: 'Mia Member', vocal_parts: ['Alto'], instruments: [] },
     },
@@ -69,6 +72,7 @@ const detail = {
       instrument: 'Violin',
       status: 'accepted' as const,
       response_reason: null,
+      responded_at: null,
       created_at: '2026-11-01T00:00:00Z',
       volunteers: { name: 'Sam Strings', vocal_parts: [], instruments: ['Violin'] },
     },
@@ -101,6 +105,7 @@ function renderCard(notificationEntry = notification, seededDetail: typeof detai
 describe('assignment notification card', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.setSystemTime(new Date(2026, 10, 27, 12))
     vi.mocked(getAssignmentDetail).mockResolvedValue(detail)
     vi.mocked(respondToAssignment).mockResolvedValue({
       ...detail.assignment,
@@ -111,6 +116,7 @@ describe('assignment notification card', () => {
   afterEach(() => {
     cleanup()
     queryClient.clear()
+    vi.useRealTimers()
   })
 
   it('shows the event details, own part and the rest of the squad', async () => {

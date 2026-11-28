@@ -67,14 +67,18 @@ export async function goToCalendarMonth(page: Page, date: string) {
   for (let i = 0; i < 12; i++) {
     const heading = page.getByRole('heading', { level: 2, name: label })
     if (await heading.isVisible().catch(() => false)) return
-    await page.getByRole('button', { name: '›' }).click()
+    const current = await page
+      .getByRole('heading', { level: 2, name: new RegExp(MONTH_NAMES.join('|')) })
+      .textContent()
+    const previous = new Date(`1 ${current ?? ''}`) > new Date(`1 ${label}`)
+    await page.getByRole('button', { name: previous ? 'Previous month' : 'Next month' }).click()
   }
   throw new Error(`Calendar month ${label} not reachable`)
 }
 
 /** Opens the notification dropdown if it is not already open. */
 export async function openNotifications(page: Page) {
-  const dropdown = page.locator('[role="dialog"][aria-label="Notifications"]')
+  const dropdown = page.getByRole('dialog', { name: 'Notifications' })
   if (!(await dropdown.isVisible().catch(() => false))) {
     await page.getByRole('button', { name: 'Notifications' }).click()
   }
@@ -269,11 +273,11 @@ export function mockSupabaseRest(page: Page, fixtures: TableFixture) {
     for (const [name, relation] of Object.entries(relations)) {
       if (!selectIncludes(select, name)) continue
       const relatedRows = state[relation.table] ?? []
+      const nested = new RegExp(`${name}(?:!\\w+)?\\(([^)]*)\\)`).exec(select)?.[1] ?? ''
       if (relation.kind === 'one') {
         const related = relatedRows.find((candidate) => candidate.id === row[relation.column])
-        result[name] = related ?? null
+        result[name] = related ? expand(related, relation.table, nested) : null
       } else {
-        const nested = new RegExp(`${name}\\(([^)]*)\\)`).exec(select)?.[1] ?? ''
         result[name] = relatedRows
           .filter((candidate) => candidate[relation.column] === row.id)
           .map((candidate) => (nested ? expand(candidate, relation.table, nested) : candidate))

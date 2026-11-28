@@ -27,6 +27,16 @@ export async function getAllBlockouts(): Promise<BlockoutWithVolunteer[]> {
   return data as unknown as BlockoutWithVolunteer[]
 }
 
+export async function getBlockoutsOnDate(date: string): Promise<Blockout[]> {
+  const { data, error } = await supabase
+    .from('blockouts')
+    .select('*')
+    .lte('start_date', date)
+    .gte('end_date', date)
+  if (error) throw error
+  return data
+}
+
 export async function createBlockout(
   payload: Omit<Inserts<'blockouts'>, 'id' | 'created_at'>,
 ): Promise<Blockout> {

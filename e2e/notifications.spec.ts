@@ -7,6 +7,10 @@ import {
   type Row,
 } from './helpers'
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 27, 12))
+})
+
 const event = {
   id: 3,
   date: '2026-12-06',
@@ -73,6 +77,9 @@ test('an assignment notification shows what, when, own part and the squad', asyn
 
   await page.goto('/member/schedule')
   await openNotifications(page)
+  await page.getByRole('button', { name: 'View assignment' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Hide assignment details' })).toBeFocused()
 
   await expect(page.getByText('New assignment').first()).toBeVisible()
   await expect(page.getByText('What:').locator('..').getByText('Sunday Worship')).toBeVisible()
@@ -90,7 +97,17 @@ test('a member can accept straight from the notification', async ({ page }) => {
 
   await page.goto('/member/schedule')
   await openNotifications(page)
-  await page.getByRole('button', { name: 'Accept' }).click()
+  await page.getByRole('button', { name: 'View assignment' }).click()
+  await page
+    .getByRole('dialog', { name: 'Notifications' })
+    .getByRole('button', { name: 'Accept' })
+    .click()
+  await expect(page.getByText('Assignment accepted.')).toBeVisible()
+
+  await page
+    .getByRole('dialog', { name: 'Notifications' })
+    .getByRole('button', { name: 'Close' })
+    .click()
 
   // The schedule reflects the response...
   await expect(page.locator('main').getByText('Accepted')).toBeVisible()
@@ -111,6 +128,7 @@ test('a member can decline with a reason straight from the notification', async 
 
   await page.goto('/member/schedule')
   await openNotifications(page)
+  await page.getByRole('button', { name: 'View assignment' }).click()
   await page
     .locator('[data-assignment-notification]')
     .getByRole('button', { name: 'Decline' })
@@ -118,6 +136,10 @@ test('a member can decline with a reason straight from the notification', async 
   await page.getByLabel('Reason for declining').fill('Family trip that weekend')
   await page.getByRole('button', { name: 'Send decline' }).click()
 
+  await page
+    .getByRole('dialog', { name: 'Notifications' })
+    .getByRole('button', { name: 'Close' })
+    .click()
   await expect(page.locator('main').getByText('Declined')).toBeVisible()
   expect(state.assignments.find((row) => row.id === 11)).toMatchObject({
     status: 'declined',

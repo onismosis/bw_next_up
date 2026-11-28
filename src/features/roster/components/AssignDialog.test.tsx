@@ -23,7 +23,13 @@ vi.mock('@/features/members/hooks', () => ({
 }))
 
 vi.mock('@/features/blockouts/hooks', () => ({
-  useMyBlockouts: () => ({ data: [], isPending: false, isError: false, refetch: vi.fn() }),
+  useBlockoutsOnDate: () => ({
+    data: [],
+    isPending: false,
+    isSuccess: true,
+    isError: false,
+    refetch: vi.fn(),
+  }),
 }))
 
 vi.mock('../hooks', () => ({
@@ -39,10 +45,10 @@ describe('AssignDialog same-day scheduling', () => {
   it('flags members already scheduled for another event on the same day', () => {
     render(<AssignDialog event={event} existingAssignments={[]} onClose={vi.fn()} />)
 
-    const commonRow = screen.getByText('Common Member').closest('tr')
+    const commonRow = screen.getByText('Common Member').closest('li')
     expect(commonRow?.textContent).toContain('Also scheduled today')
 
-    const freeRow = screen.getByText('Free Member').closest('tr')
+    const freeRow = screen.getByText('Free Member').closest('li')
     expect(freeRow?.textContent).not.toContain('Also scheduled today')
   })
 })

@@ -13,6 +13,12 @@ interface Props {
 }
 
 export function SongList({ songs, canEdit }: Props) {
+  const [section, setSection] = useState<'Library' | 'Playlists'>('Library')
+  const [search, setSearch] = useState('')
+  const searchTerm = search.trim().toLocaleLowerCase()
+  const filtered = songs.filter((song) =>
+    [song.title, song.artist].some((value) => value?.toLocaleLowerCase().includes(searchTerm)),
+  )
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<SongWithLinks | null>(null)
 
@@ -45,37 +51,69 @@ export function SongList({ songs, canEdit }: Props) {
 
   return (
     <div className="space-y-4">
-      {canEdit && (
-        <button
-          onClick={() => {
-            setAdding(true)
-          }}
-          className="rounded-lg bg-warm-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-warm-green-800"
-        >
-          + Add Song
-        </button>
-      )}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Song collection">
+        {(['Library', 'Playlists'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={section === option}
+            onClick={() => {
+              setSection(option)
+            }}
+            className="min-h-11 rounded-lg border border-warm-green-950/15 bg-white px-4 text-sm font-medium aria-pressed:bg-warm-green-600 aria-pressed:text-white"
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      {section === 'Library' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="search"
+              aria-label="Search songs"
+              placeholder="Search by song or artist…"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value)
+              }}
+              className="min-h-11 min-w-0 flex-[1_1_12rem] rounded-lg border border-warm-green-950/15 bg-white px-3 text-base"
+            />
+            {canEdit && (
+              <button
+                onClick={() => {
+                  setAdding(true)
+                }}
+                className="min-h-11 rounded-lg bg-warm-green-600 px-3 text-sm font-medium text-white hover:bg-warm-green-800"
+              >
+                + Add Song
+              </button>
+            )}
+          </div>
+          {filtered.length === 0 && (
+            <p className="text-sm text-warm-green-800/70">
+              {searchTerm ? 'No matching songs.' : 'No songs in the list yet.'}
+            </p>
+          )}
 
-      {songs.length === 0 && (
-        <p className="text-sm text-warm-green-800/70">No songs in the list yet.</p>
+          {filtered.map((song) => (
+            <SongCard
+              key={song.id}
+              song={song}
+              canEdit={canEdit}
+              onEdit={() => {
+                setEditing(song)
+              }}
+              onDelete={() => {
+                if (!window.confirm(`Delete "${song.title}"? This cannot be undone.`)) {
+                  return
+                }
+                deleteSong.mutate(song.id)
+              }}
+            />
+          ))}
+        </div>
       )}
-
-      {songs.map((song) => (
-        <SongCard
-          key={song.id}
-          song={song}
-          canEdit={canEdit}
-          onEdit={() => {
-            setEditing(song)
-          }}
-          onDelete={() => {
-            if (!window.confirm(`Delete "${song.title}"? This cannot be undone.`)) {
-              return
-            }
-            deleteSong.mutate(song.id)
-          }}
-        />
-      ))}
 
       {adding && (
         <SongForm
@@ -100,7 +138,7 @@ export function SongList({ songs, canEdit }: Props) {
         />
       )}
 
-      <PlaylistSection songs={songs} />
+      {section === 'Playlists' && <PlaylistSection songs={songs} />}
     </div>
   )
 }

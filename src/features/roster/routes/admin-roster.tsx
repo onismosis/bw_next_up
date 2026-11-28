@@ -1,3 +1,4 @@
+import { localDateKey } from '@/shared/date'
 import { useMemo, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
 import { useVolunteers } from '@/features/members/hooks'
@@ -109,16 +110,18 @@ export default function AdminRosterPage() {
 
           <CalendarGrid
             events={scheduledEvents}
+            mobileAgenda
             onSelectEvent={setSelectedEvent}
             renderEventActions={
               canRespond
-                ? (event) => (
-                    <AssignmentHoverCard
-                      eventName={event.name}
-                      eventId={event.id}
-                      assignments={event.assignments}
-                    />
-                  )
+                ? (event) =>
+                    event.date >= localDateKey() && (
+                      <AssignmentHoverCard
+                        eventName={event.name}
+                        eventId={event.id}
+                        assignments={event.assignments}
+                      />
+                    )
                 : undefined
             }
           />
@@ -131,7 +134,9 @@ export default function AdminRosterPage() {
         <EventScheduleReadout
           event={selectedEvent}
           selfVolunteerId={viewingId}
-          canRespond={canRespond}
+          canRespond={canRespond && selectedEvent.date >= localDateKey()}
+          isLoading={selectedAssignments.isLoading}
+          isError={selectedAssignments.isError}
           entries={
             selectedAssignments.data?.map((a) => ({
               id: a.id,
