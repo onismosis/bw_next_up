@@ -1,3 +1,5 @@
+import { EventStartEditor } from './EventStartEditor'
+import { Rehearsals } from './Rehearsals'
 import { localDateKey } from '@/shared/date'
 import { AssignmentResponseControls } from './AssignmentResponseControls'
 import { useEffect, useState } from 'react'
@@ -19,6 +21,8 @@ interface Props {
 }
 
 export function EventDetailPanel({ event, onClose, selfVolunteerId }: Props) {
+  const [editingStart, setEditingStart] = useState(false)
+  const [showRehearsals, setShowRehearsals] = useState(false)
   const [assigning, setAssigning] = useState(false)
   const [managingMusic, setManagingMusic] = useState(false)
   const { data: assignments = [], isLoading } = useAssignments(event.id)
@@ -88,6 +92,24 @@ export function EventDetailPanel({ event, onClose, selfVolunteerId }: Props) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-2">
+          <button
+            aria-expanded={editingStart}
+            onClick={() => {
+              setEditingStart(!editingStart)
+            }}
+          >
+            Edit event time
+          </button>
+          {editingStart && <EventStartEditor event={event} onSaved={onClose} />}
+          <button
+            aria-expanded={showRehearsals}
+            onClick={() => {
+              setShowRehearsals(!showRehearsals)
+            }}
+          >
+            Manage rehearsals
+          </button>
+          {showRehearsals && <Rehearsals key={event.id} eventId={event.id} />}
           {isLoading && <p className="text-sm text-warm-green-800/70">Loading…</p>}
           {!isLoading && assignments.length === 0 && (
             <p className="text-sm text-warm-green-800/70">No volunteers assigned yet.</p>

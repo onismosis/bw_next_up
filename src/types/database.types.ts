@@ -7,6 +7,12 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export interface Database {
   public: {
     Tables: {
+      rehearsals: {
+        Row: { id: number; event_id: number; starts_at: string }
+        Insert: { id?: never; event_id: number; starts_at: string }
+        Update: { starts_at?: string }
+        Relationships: []
+      }
       volunteers: {
         Row: {
           id: number
@@ -483,6 +489,7 @@ export interface Database {
     }
     Views: Record<string, never>
     Functions: {
+      church_instant: { Args: { day: string; clock: string }; Returns: string | null }
       get_tally: {
         Args: { start_date: string; end_date: string }
         Returns: {
