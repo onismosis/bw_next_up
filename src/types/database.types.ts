@@ -419,7 +419,13 @@ export interface Database {
         Row: {
           id: number
           volunteer_id: number
-          type: 'reminder' | 'assignment' | 'blockout_alert' | 'assignment_response'
+          type:
+            | 'reminder'
+            | 'assignment'
+            | 'blockout_alert'
+            | 'assignment_response'
+            | 'membership_requested'
+            | 'membership_approved'
           title: string
           message: string
           link: string | null
@@ -432,7 +438,13 @@ export interface Database {
         Insert: {
           id?: never
           volunteer_id: number
-          type: 'reminder' | 'assignment' | 'blockout_alert' | 'assignment_response'
+          type:
+            | 'reminder'
+            | 'assignment'
+            | 'blockout_alert'
+            | 'assignment_response'
+            | 'membership_requested'
+            | 'membership_approved'
           title: string
           message: string
           link?: string | null
@@ -445,7 +457,13 @@ export interface Database {
         Update: {
           id?: never
           volunteer_id?: number
-          type?: 'reminder' | 'assignment' | 'blockout_alert' | 'assignment_response'
+          type?:
+            | 'reminder'
+            | 'assignment'
+            | 'blockout_alert'
+            | 'assignment_response'
+            | 'membership_requested'
+            | 'membership_approved'
           title?: string
           message?: string
           link?: string | null
@@ -489,6 +507,28 @@ export interface Database {
     }
     Views: Record<string, never>
     Functions: {
+      resolve_membership: { Args: Record<PropertyKey, never>; Returns: Json }
+      list_membership_requests: {
+        Args: { request_status: 'pending' | 'declined'; page_offset: number }
+        Returns: {
+          id: string
+          name: string
+          email: string
+          status: 'pending' | 'declined'
+          requested_at: string
+          reviewed_at: string | null
+        }[]
+      }
+      decide_membership_request: {
+        Args: {
+          request_id: string
+          expected_status: 'pending' | 'declined'
+          expected_email: string
+          decision: 'approved' | 'declined'
+          notify_applicant?: boolean
+        }
+        Returns: 'approved' | 'declined'
+      }
       church_instant: { Args: { day: string; clock: string }; Returns: string | null }
       get_tally: {
         Args: { start_date: string; end_date: string }

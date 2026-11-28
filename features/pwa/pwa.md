@@ -9,7 +9,7 @@
 ## Architecture Note
 
 - **Hosting:** Static SPA deployed to **Vercel**. Vercel serves the built assets via its global CDN with automatic HTTPS.
-- **Offline data:** The service worker caches static assets (HTML, CSS, JS, icons). For data, the app uses a **stale-while-revalidate** pattern with an **IndexedDB-backed TanStack Query cache** so previously-fetched data can be shown offline in read-only mode. Writes require connectivity.
+- **Offline data:** The service worker caches static assets (HTML, CSS, JS, icons). For data, the app uses a **stale-while-revalidate** pattern with an **IndexedDB-backed TanStack Query cache** for public songs and playlists. Member data is cached in memory for the active approved account. Writes require connectivity.
 - **Service worker:** Managed via `vite-plugin-pwa` (Workbox under the hood) for precaching and runtime caching strategies.
 
 ## User Stories
@@ -25,7 +25,7 @@
 
 - **Acceptance Criteria:**
   - Service worker precaches all static assets at install time.
-  - Previously fetched roster, song, and blockout data is available offline (read-only) from the local cache.
+  - Previously fetched songs and playlists are available offline from local storage. The open member session can display roster and blockout data already in memory.
   - A banner indicates when the app is offline: "You're offline — viewing cached data. Changes will sync when reconnected."
   - On reconnection, the app refetches from Supabase and updates the view.
 

@@ -21,7 +21,12 @@ export default function MemberSongsPage() {
       {isGrantedEditor && grantedUntil && <EditorGrantBanner grantedUntil={grantedUntil} />}
 
       {isLoading && <p className="text-warm-green-800/70">Loading…</p>}
-      <SongList songs={songs} canEdit={isGrantedEditor} grantedUntil={grantedUntil} />
+      <SongList
+        songs={songs}
+        canEdit={isGrantedEditor}
+        canEditPlaylists={session.status === 'authenticated'}
+        grantedUntil={grantedUntil}
+      />
     </div>
   )
 }

@@ -45,7 +45,7 @@ describe('SongList', () => {
     const user = userEvent.setup()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
-    render(<SongList songs={[song]} canEdit={true} />)
+    render(<SongList songs={[song]} canEdit={true} canEditPlaylists={true} />)
 
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 
@@ -59,7 +59,7 @@ describe('SongList', () => {
     const user = userEvent.setup()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
-    render(<SongList songs={[song]} canEdit={true} />)
+    render(<SongList songs={[song]} canEdit={true} canEditPlaylists={true} />)
 
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 

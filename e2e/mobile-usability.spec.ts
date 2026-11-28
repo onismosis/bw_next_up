@@ -187,7 +187,8 @@ test('a failed blockout save stays visible and a successful retry opens its date
 })
 
 test('a failed playlist save shows an error inside the form', async ({ page }) => {
-  mockSupabaseRest(page, { songs: [], playlists: [] })
+  await installAuth(page, memberVolunteer)
+  mockSupabaseRest(page, { songs: [], playlists: [], volunteers: [{ ...memberVolunteer }] })
   await page.route('**/rest/v1/playlists*', async (route) => {
     if (route.request().method() === 'POST') {
       await route.fulfill({ status: 500, json: { message: 'Save failed' } })

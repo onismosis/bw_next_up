@@ -22,7 +22,7 @@ export default function AdminSongsPage() {
       </div>
 
       {isLoading && <p className="text-warm-green-800/70">Loading…</p>}
-      <SongList songs={songs} canEdit={true} />
+      <SongList songs={songs} canEdit={true} canEditPlaylists={true} />
 
       {showGrant && (
         <GrantEditorDialog

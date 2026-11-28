@@ -66,7 +66,7 @@ function renderSection(playlists: PlaylistWithSongs[] = []) {
   queryClient.setQueryData(queryKeys.songs.all(), songs)
   render(
     <QueryClientProvider client={queryClient}>
-      <PlaylistSection songs={songs} />
+      <PlaylistSection songs={songs} canEdit />
     </QueryClientProvider>,
   )
 }
