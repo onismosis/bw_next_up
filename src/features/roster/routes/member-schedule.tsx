@@ -1,26 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useSession } from '@/features/auth/hooks'
-import type { AssignmentStatus } from '../api'
+import { localDateKey } from '@/shared/date'
 import { useAssignments, useMyAssignments } from '../hooks'
 import type { MyAssignment } from '../hooks'
 import { formatRespondedAt } from '../time'
-import { AssignmentHoverCard } from '../components/AssignmentHoverCard'
 import { AssignmentResponseControls } from '../components/AssignmentResponseControls'
 import { AssignmentStatusBadge } from '../components/AssignmentStatusBadge'
 import { CalendarGrid, type CalendarEvent } from '../components/CalendarGrid'
 import { EventScheduleReadout } from '../components/EventScheduleReadout'
-
-interface MemberEventAssignment {
-  id: number
-  role: string
-  part: string | null
-  instrument: string | null
-  status: AssignmentStatus
-}
-
-interface MemberCalendarEvent extends CalendarEvent {
-  assignments: MemberEventAssignment[]
-}
 
 function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
   return (
@@ -67,33 +54,23 @@ function ScheduleCard({ assignment }: { assignment: MyAssignment }) {
 export default function MemberSchedulePage() {
   const session = useSession()
   const volunteerId = session.status === 'authenticated' ? session.volunteerId : 0
-  const { data: assignments = [], isLoading } = useMyAssignments(volunteerId)
   const [view, setView] = useState<'list' | 'calendar'>('list')
+  const [month, setMonth] = useState(() => {
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), 1)
+  })
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
+  const {
+    data: assignments,
+    isLoading,
+    isError,
+    isPaused,
+  } = useMyAssignments(volunteerId, view === 'calendar' ? month : undefined)
 
   const scheduledEvents = useMemo(() => {
-    const byId = new Map<number, MemberCalendarEvent>()
-    for (const assignment of assignments) {
-      const event = assignment.events
-      if (!event) continue
-      let entry = byId.get(event.id)
-      if (!entry) {
-        entry = {
-          id: event.id,
-          date: event.date,
-          name: event.name,
-          time: event.time,
-          assignments: [],
-        }
-        byId.set(event.id, entry)
-      }
-      entry.assignments.push({
-        id: assignment.id,
-        role: assignment.role,
-        part: assignment.part,
-        instrument: assignment.instrument,
-        status: assignment.status,
-      })
+    const byId = new Map<number, CalendarEvent>()
+    for (const assignment of assignments ?? []) {
+      if (assignment.events) byId.set(assignment.events.id, assignment.events)
     }
     return [...byId.values()]
   }, [assignments])
@@ -105,16 +82,17 @@ export default function MemberSchedulePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold text-warm-green-950">My Schedule</h1>
         <div className="flex rounded-lg border border-warm-green-950/15 bg-white p-0.5 text-sm">
           {(['list', 'calendar'] as const).map((option) => (
             <button
               key={option}
+              aria-pressed={view === option}
               onClick={() => {
                 setView(option)
               }}
-              className={`rounded-md px-3 py-1 font-medium capitalize ${
+              className={`rounded-md min-h-11 px-3 font-medium capitalize ${
                 view === option
                   ? 'bg-warm-green-600 text-white'
                   : 'text-warm-green-800 hover:bg-warm-green-cream'
@@ -128,7 +106,18 @@ export default function MemberSchedulePage() {
 
       {isLoading && <p className="text-warm-green-800/70">Loading…</p>}
 
-      {!isLoading && view === 'list' && (
+      {isPaused && !assignments && (
+        <p role="status">No saved assignments for this view. Reconnect to load them.</p>
+      )}
+      {isError && (
+        <p role="alert">
+          {assignments
+            ? 'Could not refresh assignments. Showing saved results.'
+            : 'Could not load assignments.'}
+        </p>
+      )}
+
+      {view === 'list' && assignments && (
         <>
           {assignments.length === 0 && (
             <p className="text-sm text-warm-green-800/70">No upcoming assignments.</p>
@@ -141,24 +130,18 @@ export default function MemberSchedulePage() {
         </>
       )}
 
-      {!isLoading && view === 'calendar' && (
+      {view === 'calendar' && (
         <>
-          {scheduledEvents.length === 0 && (
-            <p className="text-sm text-warm-green-800/70">
-              You have no scheduled events to show on the calendar.
-            </p>
-          )}
           <CalendarGrid
             events={scheduledEvents}
+            mobileAgenda
+            visibleMonth={month}
+            onMonthChange={setMonth}
             onSelectEvent={setSelectedEvent}
-            renderEventActions={(event) => (
-              <AssignmentHoverCard
-                eventName={event.name}
-                eventId={event.id}
-                assignments={event.assignments}
-              />
-            )}
           />
+          {assignments && scheduledEvents.length === 0 && (
+            <p className="text-sm text-warm-green-800/70">No assignments this month.</p>
+          )}
         </>
       )}
 
@@ -166,7 +149,9 @@ export default function MemberSchedulePage() {
         <EventScheduleReadout
           event={selectedEvent}
           selfVolunteerId={volunteerId}
-          canRespond
+          canRespond={selectedEvent.date >= localDateKey()}
+          isLoading={selectedAssignments.isLoading}
+          isError={selectedAssignments.isError}
           entries={
             selectedAssignments.data?.map((a) => ({
               id: a.id,

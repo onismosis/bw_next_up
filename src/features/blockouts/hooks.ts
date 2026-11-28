@@ -4,6 +4,7 @@ import {
   createBlockout,
   deleteBlockout,
   getAllBlockouts,
+  getBlockoutsOnDate,
   getBlockoutsByVolunteer,
   updateBlockout,
 } from './api'
@@ -24,16 +25,18 @@ export function useAllBlockouts() {
   })
 }
 
+export function useBlockoutsOnDate(date: string) {
+  return useQuery({
+    queryKey: ['blockouts', 'date', date],
+    queryFn: () => getBlockoutsOnDate(date),
+  })
+}
+
 export function useCreateBlockout() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createBlockout,
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.blockouts.byVolunteer(data.volunteer_id),
-      })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() })
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() }),
   })
 }
 
@@ -42,24 +45,14 @@ export function useUpdateBlockout() {
   return useMutation({
     mutationFn: ({ id, patch }: { id: number; patch: Omit<Updates<'blockouts'>, 'id'> }) =>
       updateBlockout(id, patch),
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.blockouts.byVolunteer(data.volunteer_id),
-      })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() })
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() }),
   })
 }
 
-export function useDeleteBlockout(volunteerId: number) {
+export function useDeleteBlockout() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: deleteBlockout,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.blockouts.byVolunteer(volunteerId),
-      })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() })
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.blockouts.all() }),
   })
 }

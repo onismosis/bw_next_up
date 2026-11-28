@@ -10,6 +10,9 @@ export interface CalendarEvent {
 
 interface Props<T extends CalendarEvent> {
   events: T[]
+  mobileAgenda?: boolean
+  visibleMonth?: Date
+  onMonthChange?: (month: Date) => void
   onSelectDay?: (date: string, dayEvents: T[]) => void
   onSelectEvent: (event: T) => void
   onCreateEvent?: (date: string) => void
@@ -17,7 +20,7 @@ interface Props<T extends CalendarEvent> {
    * When provided, hovering or keyboard-focusing an event reveals the returned
    * node in a floating card. Used by the member calendar for accept/decline.
    */
-  renderEventActions?: (event: T) => ReactNode
+  renderEventActions?: ((event: T) => ReactNode) | undefined
 }
 
 function getDaysInMonth(year: number, month: number) {
@@ -34,14 +37,20 @@ function toDateString(year: number, month: number, day: number) {
 
 export function CalendarGrid<T extends CalendarEvent>({
   events,
+  mobileAgenda = false,
+  visibleMonth,
+  onMonthChange,
   onSelectDay,
   onSelectEvent,
   onCreateEvent,
   renderEventActions,
 }: Props<T>) {
   const today = new Date()
-  const [year, setYear] = useState(today.getFullYear())
-  const [month, setMonth] = useState(today.getMonth())
+  const [internalMonth, setInternalMonth] = useState(today)
+  const currentMonth = visibleMonth ?? internalMonth
+  const year = currentMonth.getFullYear()
+  const month = currentMonth.getMonth()
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [hovered, setHovered] = useState<{
     eventId: number
     top: number
@@ -51,7 +60,8 @@ export function CalendarGrid<T extends CalendarEvent>({
   const closeTimer = useRef<number | undefined>(undefined)
 
   const openActions = (event: T, el: HTMLElement) => {
-    if (!renderEventActions) return
+    if (!renderEventActions || !window.matchMedia('(hover: hover) and (pointer: fine)').matches)
+      return
     window.clearTimeout(closeTimer.current)
     const rect = el.getBoundingClientRect()
     const width = Math.min(260, window.innerWidth - 16)
@@ -79,22 +89,19 @@ export function CalendarGrid<T extends CalendarEvent>({
   const daysInMonth = getDaysInMonth(year, month)
   const firstDay = getFirstDayOfMonth(year, month)
 
+  const monthPrefix = toDateString(year, month, 1).slice(0, 7)
+  const monthEvents = events.filter((event) => event.date.startsWith(monthPrefix))
   const eventsByDate: Record<string, T[]> = {}
-  for (const event of events) {
+  for (const event of monthEvents) {
     ;(eventsByDate[event.date] ??= []).push(event)
   }
 
-  const prevMonth = () => {
-    if (month === 0) {
-      setMonth(11)
-      setYear(year - 1)
-    } else setMonth(month - 1)
-  }
-  const nextMonth = () => {
-    if (month === 11) {
-      setMonth(0)
-      setYear(year + 1)
-    } else setMonth(month + 1)
+  const changeMonth = (offset: number) => {
+    const next = new Date(year, month + offset, 1)
+    setHovered(null)
+    setSelectedDate(null)
+    setInternalMonth(next)
+    onMonthChange?.(next)
   }
 
   const monthLabel = new Date(year, month).toLocaleString('default', {
@@ -106,11 +113,23 @@ export function CalendarGrid<T extends CalendarEvent>({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <button onClick={prevMonth} className="rounded p-1 hover:bg-warm-green-600/10">
+        <button
+          aria-label="Previous month"
+          onClick={() => {
+            changeMonth(-1)
+          }}
+          className="size-11 rounded hover:bg-warm-green-600/10"
+        >
           ‹
         </button>
         <h2 className="text-lg font-semibold text-warm-green-950">{monthLabel}</h2>
-        <button onClick={nextMonth} className="rounded p-1 hover:bg-warm-green-600/10">
+        <button
+          aria-label="Next month"
+          onClick={() => {
+            changeMonth(1)
+          }}
+          className="size-11 rounded hover:bg-warm-green-600/10"
+        >
           ›
         </button>
       </div>
@@ -126,7 +145,10 @@ export function CalendarGrid<T extends CalendarEvent>({
         ))}
 
         {Array.from({ length: firstDay }, (_, i) => (
-          <div key={`empty-${String(i)}`} className="bg-white min-h-[80px]" />
+          <div
+            key={`empty-${String(i)}`}
+            className={mobileAgenda ? 'bg-white min-h-12 sm:min-h-20' : 'bg-white min-h-20'}
+          />
         ))}
 
         {Array.from({ length: daysInMonth }, (_, i) => {
@@ -137,12 +159,32 @@ export function CalendarGrid<T extends CalendarEvent>({
           return (
             <div
               key={dateStr}
-              className={`group relative min-h-[80px] bg-white p-1 ${onSelectDay ? 'cursor-pointer hover:bg-warm-green-cream' : ''}`}
+              className={`group relative min-w-0 bg-white ${mobileAgenda ? 'min-h-12 sm:min-h-20 sm:p-1' : 'min-h-20 p-1'} ${onSelectDay ? 'cursor-pointer hover:bg-warm-green-cream' : ''}`}
               onClick={() => {
                 onSelectDay?.(dateStr, dayEvents)
               }}
             >
-              <div className="flex items-center justify-between">
+              {mobileAgenda && (
+                <button
+                  type="button"
+                  className="flex min-h-12 w-full flex-col items-center justify-center text-sm aria-pressed:bg-warm-green-600/20 sm:hidden"
+                  aria-label={`${dateStr}, ${String(dayEvents.length)} ${dayEvents.length === 1 ? 'event' : 'events'}`}
+                  aria-pressed={dateStr === selectedDate}
+                  onClick={() => {
+                    setSelectedDate(dateStr === selectedDate ? null : dateStr)
+                  }}
+                >
+                  {day}
+                  {dayEvents.length > 0 && (
+                    <span className="text-xs font-semibold text-cool-pine-800">
+                      {dayEvents.length}
+                    </span>
+                  )}
+                </button>
+              )}
+              <div
+                className={`items-center justify-between ${mobileAgenda ? 'hidden sm:flex' : 'flex'}`}
+              >
                 <span className="text-sm text-warm-green-800">{day}</span>
                 {onCreateEvent && (
                   <button
@@ -161,7 +203,7 @@ export function CalendarGrid<T extends CalendarEvent>({
               {dayEvents.map((e) => (
                 <div
                   key={e.id}
-                  className="relative"
+                  className={mobileAgenda ? 'relative hidden sm:block' : 'relative'}
                   onMouseEnter={(hoverEvent) => {
                     openActions(e, hoverEvent.currentTarget)
                   }}
@@ -176,6 +218,7 @@ export function CalendarGrid<T extends CalendarEvent>({
                     className="mt-1 block w-full rounded bg-warm-green-600/15 px-1 py-0.5 text-left text-xs text-warm-green-800 hover:bg-warm-green-600/25"
                     onClick={(clickEvent) => {
                       clickEvent.stopPropagation()
+                      setHovered(null)
                       onSelectEvent(e)
                     }}
                   >
@@ -190,6 +233,31 @@ export function CalendarGrid<T extends CalendarEvent>({
           )
         })}
       </div>
+
+      {mobileAgenda && (
+        <section className="space-y-2 sm:hidden" aria-label="Calendar agenda">
+          <h3 className="text-sm font-semibold">{selectedDate ?? 'Events this month'}</h3>
+          {(selectedDate ? (eventsByDate[selectedDate] ?? []) : monthEvents).map((event) => (
+            <button
+              key={event.id}
+              type="button"
+              onClick={() => {
+                onSelectEvent(event)
+              }}
+              className="block min-h-11 w-full wrap-anywhere rounded-lg border border-warm-green-950/15 bg-white px-3 py-2 text-left"
+            >
+              <span className="block font-medium">{event.name}</span>
+              <span className="block text-sm text-warm-green-800">
+                {event.date}
+                {event.time ? ` · ${event.time}` : ''}
+              </span>
+            </button>
+          ))}
+          {selectedDate && !eventsByDate[selectedDate]?.length && (
+            <p className="text-sm">No events on this date.</p>
+          )}
+        </section>
+      )}
 
       {hoveredActions &&
         hovered &&

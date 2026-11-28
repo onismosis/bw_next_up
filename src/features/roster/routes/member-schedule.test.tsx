@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -79,6 +79,10 @@ function renderPage(assignments = [makeAssignment()]) {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
   queryClient.setQueryData(queryKeys.assignments.byVolunteer(7), assignments)
+  queryClient.setQueryData(
+    [...queryKeys.assignments.byVolunteer(7), '2026-10-01', '2026-11-01'],
+    assignments,
+  )
   queryClient.setQueryData(queryKeys.assignments.byEvent(event.id), [
     makeAssignmentWithVolunteer({ id: 11, volunteerId: 7, name: 'Alex', role: 'BGV' }),
     makeAssignmentWithVolunteer({
@@ -139,12 +143,14 @@ function fakeMutation(mutate: ReturnType<typeof vi.fn>) {
 describe('member schedule RSVP', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.setSystemTime(new Date(2026, 9, 1, 12))
     respondMutation.mockReturnValue(fakeMutation(vi.fn()))
   })
 
   afterEach(() => {
     cleanup()
     queryClient.clear()
+    vi.useRealTimers()
   })
 
   it('offers an acknowledgment choice while the assignment is pending', async () => {
@@ -154,6 +160,24 @@ describe('member schedule RSVP', () => {
     expect(screen.getByText('Pending')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
+  })
+
+  it('shows cached upcoming assignments offline after the local date changes', async () => {
+    const upcoming = makeAssignment()
+    const elapsed = {
+      ...makeAssignment(),
+      id: 12,
+      events: { ...upcoming.events, name: 'Previous service', date: '2026-10-01' },
+    }
+    vi.setSystemTime(new Date(2026, 9, 2, 12))
+    onlineManager.setOnline(false)
+    try {
+      renderPage([elapsed, upcoming])
+      expect(await screen.findByText('Sunday Worship')).toBeTruthy()
+      expect(screen.queryByText('Previous service')).toBeNull()
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 
   it('marks the assignment as accepted', async () => {
@@ -220,7 +244,7 @@ describe('member schedule RSVP', () => {
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('button', { name: 'calendar' }))
-    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+    await user.click(screen.getByRole('button', { name: /^Sunday Worship(?: 09:00 am)?$/ }))
 
     expect(screen.getByRole('dialog').textContent).toContain('BGV')
   })
@@ -230,7 +254,7 @@ describe('member schedule RSVP', () => {
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('button', { name: 'calendar' }))
-    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+    await user.click(screen.getByRole('button', { name: /^Sunday Worship(?: 09:00 am)?$/ }))
 
     const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain('Alex')
@@ -245,38 +269,11 @@ describe('member schedule RSVP', () => {
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('button', { name: 'calendar' }))
-    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+    await user.click(screen.getByRole('button', { name: /^Sunday Worship(?: 09:00 am)?$/ }))
 
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Accept' })).toBeTruthy()
     expect(within(dialog).getByRole('button', { name: 'Decline' })).toBeTruthy()
-  })
-
-  it('reveals accept/decline when hovering a calendar block', async () => {
-    renderPage()
-    const user = userEvent.setup()
-
-    await user.click(screen.getByRole('button', { name: 'calendar' }))
-    await user.hover(screen.getByRole('button', { name: /Sunday Worship/ }))
-
-    expect(await screen.findByRole('button', { name: 'Accept' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
-  })
-
-  it('accepts from the calendar hover card', async () => {
-    const mutate = vi.fn()
-    respondMutation.mockReturnValue(fakeMutation(mutate))
-    renderPage()
-    const user = userEvent.setup()
-
-    await user.click(screen.getByRole('button', { name: 'calendar' }))
-    await user.hover(screen.getByRole('button', { name: /Sunday Worship/ }))
-    await user.click(await screen.findByRole('button', { name: 'Accept' }))
-
-    expect(mutate).toHaveBeenCalledWith(
-      { id: 11, status: 'accepted', reason: undefined },
-      expect.anything(),
-    )
   })
 
   it('confirms before changing an existing response', async () => {

@@ -1,3 +1,4 @@
+import { localDateKey } from '@/shared/date'
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/queryKeys'
@@ -26,6 +27,7 @@ async function invalidateAssignmentViews(queryClient: QueryClient, eventId: numb
     queryClient.invalidateQueries({ queryKey: queryKeys.assignments.byEvent(eventId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.assignments.byIdPrefix() }),
     queryClient.invalidateQueries({ queryKey: ['assignments', 'volunteer'] }),
+    queryClient.invalidateQueries({ queryKey: ['assignments', 'date'] }),
     queryClient.invalidateQueries({ queryKey: ['tally'] }),
   ])
 }
@@ -137,18 +139,27 @@ export type MyAssignment = Tables<'assignments'> & {
   events: { id: number; date: string; name: string; time: string | null } | null
 }
 
-export function useMyAssignments(volunteerId: number) {
+export function useMyAssignments(volunteerId: number, month?: Date) {
+  const today = localDateKey()
+  const start = month ? localDateKey(month) : today
+  const end = month ? localDateKey(new Date(month.getFullYear(), month.getMonth() + 1, 1)) : null
   return useQuery({
-    queryKey: queryKeys.assignments.byVolunteer(volunteerId),
+    queryKey: month
+      ? [...queryKeys.assignments.byVolunteer(volunteerId), start, end]
+      : queryKeys.assignments.byVolunteer(volunteerId),
+    ...(!month && {
+      select: (assignments: MyAssignment[]) =>
+        assignments.filter((assignment) => assignment.events && assignment.events.date >= today),
+    }),
     queryFn: async () => {
-      const now = new Date()
-      const today = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-      const { data, error } = await supabase
+      const query = supabase
         .from('assignments')
         .select('*, events!inner(id, date, name, time)')
         .eq('volunteer_id', volunteerId)
-        .gte('events.date', today)
+        .gte('events.date', start)
         .order('events(date)', { ascending: true })
+      if (end) query.lt('events.date', end)
+      const { data, error } = await query
       if (error) throw error
       return data as MyAssignment[]
     },

@@ -188,3 +188,7 @@
     animation: none;
   }
 }
+
+body:has(dialog:modal) {
+  overflow: hidden;
+}

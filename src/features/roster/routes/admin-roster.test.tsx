@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminRosterPage from './admin-roster'
 
 const mocks = vi.hoisted(() => ({
@@ -83,7 +83,17 @@ vi.mock('@/features/blockouts/hooks', () => ({
   useDeleteBlockout: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
-afterEach(cleanup)
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 9, 1, 12))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('admin roster member view', () => {
   it('shows only the selected member schedule when the toggle is on', async () => {
@@ -97,7 +107,7 @@ describe('admin roster member view', () => {
     expect(screen.getByLabelText('View member schedule')).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Admin (you)' })).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Bob' })).toBeTruthy()
-    expect(screen.getByText('Sunday Worship')).toBeTruthy()
+    expect(screen.getAllByText('Sunday Worship')).not.toHaveLength(0)
   })
 
   it('shows every teammate and their roles when a member event is selected', async () => {
@@ -105,7 +115,7 @@ describe('admin roster member view', () => {
     render(<AdminRosterPage />)
 
     await user.click(screen.getByLabelText('Member view'))
-    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+    await user.click(screen.getByRole('button', { name: /^Sunday Worship(?!.*2026-10-04)/ }))
 
     const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain('Admin')
@@ -119,7 +129,7 @@ describe('admin roster member view', () => {
     render(<AdminRosterPage />)
 
     await user.click(screen.getByLabelText('Member view'))
-    await user.hover(screen.getByRole('button', { name: /Sunday Worship/ }))
+    await user.hover(screen.getByRole('button', { name: /^Sunday Worship(?!.*2026-10-04)/ }))
 
     expect(await screen.findByRole('button', { name: 'Change response' })).toBeTruthy()
   })
@@ -130,12 +140,12 @@ describe('admin roster member view', () => {
 
     await user.click(screen.getByLabelText('Member view'))
     await user.selectOptions(screen.getByLabelText('View member schedule'), '10')
-    await user.hover(screen.getByRole('button', { name: /Sunday Worship/ }))
+    await user.hover(screen.getByRole('button', { name: /^Sunday Worship(?!.*2026-10-04)/ }))
 
     expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Change response' })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: /Sunday Worship/ }))
+    await user.click(screen.getByRole('button', { name: /^Sunday Worship(?!.*2026-10-04)/ }))
     expect(screen.getByRole('dialog').textContent).toContain('Bob')
   })
 

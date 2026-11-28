@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useVolunteers } from '@/features/members/hooks'
-import { useMyBlockouts } from '@/features/blockouts/hooks'
-import { isConflict } from '@/features/blockouts/utils'
+import { useBlockoutsOnDate } from '@/features/blockouts/hooks'
+import { Modal } from '@/shared/ui/Modal'
 import { ASSIGNMENT_ROLES, INSTRUMENTS, VOCAL_PARTS } from '@/constants'
 import type { AssignmentRole, Instrument, VocalPart } from '@/constants'
 import type { Volunteer } from '@/features/members/api'
@@ -20,17 +20,21 @@ interface PendingVolunteer {
   id: number
   name: string
   selection: string
+  role: AssignmentRole
 }
 
 export function AssignDialog({ event, existingAssignments, onClose }: Props) {
+  const [search, setSearch] = useState('')
   const [partFilter, setPartFilter] = useState<VocalPart | ''>('')
   const [instrFilter, setInstrFilter] = useState<Instrument | ''>('')
   const [selectedRole, setSelectedRole] = useState<AssignmentRole>('BGV')
   const [pendingVolunteer, setPendingVolunteer] = useState<PendingVolunteer | null>(null)
-  const [confirmConflict, setConfirmConflict] = useState(false)
 
   const { data: volunteers = [] } = useVolunteers()
   const { data: dateAssignments = [] } = useAssignmentsByDate(event.date)
+  const checking = useRef<AbortController | null>(null)
+  const availability = useBlockoutsOnDate(event.date)
+  const blockedIds = new Set(availability.data?.map((blockout) => blockout.volunteer_id))
   const createAssignment = useCreateAssignment()
 
   const assignedIds = new Set(
@@ -44,32 +48,36 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
   )
 
   const filtered = volunteers.filter((v) => {
+    if (!v.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())) return false
     if (partFilter && !volunteerVocalParts(v).includes(partFilter)) return false
     if (instrFilter && !v.instruments.includes(instrFilter)) return false
     return true
   })
 
-  const handleAssign = (
-    volunteerId: number,
-    volunteerName: string,
-    selection: string,
-    hasConflict: boolean,
-  ) => {
-    if (hasConflict) {
-      setPendingVolunteer({ id: volunteerId, name: volunteerName, selection })
-      setConfirmConflict(true)
-      return
+  const handleAssign = async (volunteerId: number, volunteerName: string, selection: string) => {
+    if (checking.current) return
+    const check = new AbortController()
+    checking.current = check
+    const result = await availability.refetch({ cancelRefetch: false })
+    if (check.signal.aborted) return
+    checking.current = null
+    if (!result.isSuccess) return
+
+    const candidate = { id: volunteerId, name: volunteerName, selection, role: selectedRole }
+    if (result.data.some((blockout) => blockout.volunteer_id === volunteerId)) {
+      setPendingVolunteer(candidate)
+    } else {
+      doAssign(candidate)
     }
-    doAssign(volunteerId, selection)
   }
 
-  const doAssign = (volunteerId: number, selection: string) => {
-    const isInstrumentalist = selectedRole === 'Instrumentalist'
+  const doAssign = ({ id: volunteerId, selection, role }: PendingVolunteer) => {
+    const isInstrumentalist = role === 'Instrumentalist'
     createAssignment.mutate(
       {
         event_id: event.id,
         volunteer_id: volunteerId,
-        role: selectedRole,
+        role,
         part: isInstrumentalist ? null : selection,
         instrument: isInstrumentalist ? selection : null,
       },
@@ -77,53 +85,38 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
     )
   }
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-
-      if (confirmConflict) {
-        setConfirmConflict(false)
-        setPendingVolunteer(null)
-        return
-      }
-
-      onClose()
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [confirmConflict, onClose])
+  const cancelConflict = () => {
+    setPendingVolunteer(null)
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose()
-        }
+    <Modal
+      title={`Assign Volunteer — ${event.name}`}
+      onClose={() => {
+        checking.current?.abort()
+        onClose()
       }}
+      wide
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl"
-      >
-        <div className="flex items-center justify-between border-b border-warm-green-950/15 px-4 py-3">
-          <h2 className="font-semibold text-warm-green-950">Assign Volunteer — {event.name}</h2>
-          <button onClick={onClose} className="text-warm-green-800/50 hover:text-warm-green-800">
-            ✕
-          </button>
-        </div>
-
-        <div className="flex gap-4 border-b border-warm-green-950/10 px-4 py-3">
+      <div className="space-y-2 border-b border-warm-green-950/10 px-4 py-3">
+        <input
+          type="search"
+          aria-label="Search members"
+          placeholder="Search members…"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value)
+          }}
+          className="min-h-11 w-full rounded-lg border border-warm-green-950/15 px-3 text-base"
+        />
+        <div className="grid grid-cols-2 gap-2">
           <select
+            aria-label="Filter vocal parts"
             value={partFilter}
             onChange={(e) => {
               setPartFilter(e.target.value as VocalPart | '')
             }}
-            className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-sm"
+            className="min-h-11 min-w-0 rounded-lg border border-warm-green-950/15 px-2 text-base"
           >
             <option value="">All Parts</option>
             {VOCAL_PARTS.map((p) => (
@@ -134,11 +127,12 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
           </select>
 
           <select
+            aria-label="Filter instruments"
             value={instrFilter}
             onChange={(e) => {
               setInstrFilter(e.target.value as Instrument | '')
             }}
-            className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-sm"
+            className="min-h-11 min-w-0 rounded-lg border border-warm-green-950/15 px-2 text-base"
           >
             <option value="">All Instruments</option>
             {INSTRUMENTS.map((i) => (
@@ -147,157 +141,143 @@ export function AssignDialog({ event, existingAssignments, onClose }: Props) {
               </option>
             ))}
           </select>
-
-          <div className="flex gap-2 ml-auto">
-            {ASSIGNMENT_ROLES.map((r) => (
-              <label key={r} className="flex items-center gap-1 text-sm text-warm-green-800">
-                <input
-                  type="radio"
-                  name="role"
-                  value={r}
-                  checked={selectedRole === r}
-                  onChange={() => {
-                    setSelectedRole(r)
-                  }}
-                />
-                {r}
-              </label>
-            ))}
-          </div>
         </div>
-
-        <div className="flex-1 overflow-y-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-warm-green-cream text-xs text-warm-green-800/70">
-              <tr>
-                <th className="px-4 py-2 text-left">Name</th>
-                <th className="px-4 py-2 text-left">Part</th>
-                <th className="px-4 py-2 text-left">Instruments</th>
-                <th className="px-4 py-2 text-left">
-                  {selectedRole === 'Instrumentalist' ? 'Instrument' : 'Scheduled Part'}
-                </th>
-                <th className="px-4 py-2 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((v) => {
-                const alreadyAssigned = assignedIds.has(v.id)
-                return (
-                  <VolunteerRow
-                    key={`${String(v.id)}-${selectedRole}`}
-                    volunteer={v}
-                    eventDate={event.date}
-                    role={selectedRole}
-                    alreadyAssigned={alreadyAssigned}
-                    scheduledSameDay={scheduledSameDay.has(v.id)}
-                    onAssign={(selection, hasConflict) => {
-                      handleAssign(v.id, v.name, selection, hasConflict)
-                    }}
-                  />
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <fieldset className="flex flex-wrap gap-x-4">
+          <legend className="sr-only">Assignment role</legend>
+          {ASSIGNMENT_ROLES.map((r) => (
+            <label key={r} className="flex min-h-11 items-center gap-1 text-sm text-warm-green-800">
+              <input
+                type="radio"
+                name="role"
+                value={r}
+                checked={selectedRole === r}
+                onChange={() => {
+                  setSelectedRole(r)
+                }}
+              />
+              {r}
+            </label>
+          ))}
+        </fieldset>
       </div>
 
-      {confirmConflict && pendingVolunteer && (
-        <div
-          className="fixed inset-0 z-60 flex items-center justify-center bg-black/50"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setConfirmConflict(false)
-              setPendingVolunteer(null)
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
-          >
+      <div className="min-h-0 overflow-y-auto overscroll-contain">
+        {availability.isError && (
+          <p role="alert" className="px-4 py-2 text-sm text-burgundy-900">
+            Availability unavailable.{' '}
+            <button
+              type="button"
+              className="min-h-11 underline"
+              onClick={() => {
+                void availability.refetch()
+              }}
+            >
+              Retry availability
+            </button>
+          </p>
+        )}
+        {(availability.isPending || availability.isFetching || availability.isPaused) && (
+          <p role="status" className="px-4 py-2 text-sm">
+            Checking availability…
+          </p>
+        )}
+        {createAssignment.isError && (
+          <p role="alert" className="px-4 py-2 text-sm text-burgundy-900">
+            Could not assign this member. Try again.
+          </p>
+        )}
+        {filtered.length === 0 && <p className="px-4 py-3 text-sm">No matching members.</p>}
+        <ul className="divide-y divide-warm-green-950/10">
+          {filtered.map((v) => {
+            const alreadyAssigned = assignedIds.has(v.id)
+            return (
+              <VolunteerRow
+                key={`${String(v.id)}-${selectedRole}`}
+                volunteer={v}
+                conflict={blockedIds.has(v.id)}
+                disabled={
+                  !availability.isSuccess ||
+                  availability.isFetching ||
+                  availability.isPaused ||
+                  createAssignment.isPending
+                }
+                role={selectedRole}
+                alreadyAssigned={alreadyAssigned}
+                scheduledSameDay={scheduledSameDay.has(v.id)}
+                onAssign={(selection) => {
+                  void handleAssign(v.id, v.name, selection)
+                }}
+              />
+            )
+          })}
+        </ul>
+      </div>
+
+      {pendingVolunteer && (
+        <Modal title="Confirm blockout override" onClose={cancelConflict}>
+          <div className="space-y-4 p-4">
             <p className="text-sm text-warm-green-800">
               <strong>{pendingVolunteer.name}</strong> has a blockout on this date. Assign anyway?
             </p>
             <div className="flex justify-end gap-2">
               <button
-                onClick={() => {
-                  setConfirmConflict(false)
-                  setPendingVolunteer(null)
-                }}
-                className="rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm text-warm-green-800"
+                onClick={cancelConflict}
+                className="min-h-11 rounded-lg border border-warm-green-950/15 px-4 text-sm text-warm-green-800"
               >
                 Cancel
               </button>
               <button
                 onClick={() => {
-                  setConfirmConflict(false)
-                  doAssign(pendingVolunteer.id, pendingVolunteer.selection)
+                  cancelConflict()
+                  doAssign(pendingVolunteer)
                 }}
-                className="rounded-lg bg-accent-ochre px-4 py-2 text-sm font-medium text-white hover:bg-accent-ochre"
+                className="min-h-11 rounded-lg bg-burgundy-900 px-4 text-sm font-medium text-white hover:bg-burgundy-maroon"
               >
                 Assign anyway
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
-    </div>
+    </Modal>
   )
 }
 
 function VolunteerRow({
   volunteer,
-  eventDate,
+  disabled,
+  conflict,
   role,
   alreadyAssigned,
   scheduledSameDay,
   onAssign,
 }: {
   volunteer: Volunteer
-  eventDate: string
+  disabled: boolean
+  conflict: boolean
   role: AssignmentRole
   alreadyAssigned: boolean
   scheduledSameDay: boolean
-  onAssign: (selection: string, hasConflict: boolean) => void
+  onAssign: (selection: string) => void
 }) {
-  const { data: blockouts = [], isPending, isError, refetch } = useMyBlockouts(volunteer.id)
-  const conflict = isConflict(blockouts, eventDate)
-
   const isInstrumentalist = role === 'Instrumentalist'
   const vocalParts = volunteerVocalParts(volunteer)
   const options = isInstrumentalist ? volunteer.instruments : vocalParts
   const [selection, setSelection] = useState(options[0] ?? '')
 
   return (
-    <tr className={`border-t border-warm-green-950/10 ${conflict ? 'bg-accent-ochre/15' : ''}`}>
-      <td className="px-4 py-2">
-        <span className={conflict ? 'text-accent-ochre' : 'text-warm-green-950'}>
-          {volunteer.name}
-          {conflict && (
-            <span
-              role="img"
-              aria-label="This member has blocked out this day"
-              title="This member has blocked out this day"
-              className="ml-1 cursor-help"
-            >
-              ⚠️
-            </span>
-          )}
-        </span>
-        {scheduledSameDay && (
-          <span className="ml-2 rounded-full bg-cool-teal/20 px-2 py-0.5 text-[10px] font-medium text-cool-pine-800">
-            Also scheduled today
-          </span>
-        )}
-      </td>
-      <td className="px-4 py-2 text-warm-green-800/70">
-        {vocalParts.length > 0 ? vocalParts.join(', ') : '—'}
-      </td>
-      <td className="px-4 py-2 text-warm-green-800/70">
-        {volunteer.instruments.length > 0 ? volunteer.instruments.join(', ') : '—'}
-      </td>
-      <td className="px-4 py-2">
+    <li
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${conflict ? 'bg-accent-ochre/15' : ''}`}
+    >
+      <div className="min-w-0 flex-[1_1_14rem] wrap-anywhere">
+        <p className="font-medium text-warm-green-950">{volunteer.name}</p>
+        <p className="text-sm text-warm-green-800">
+          {[...vocalParts, ...volunteer.instruments].join(' · ')}
+        </p>
+        {conflict && <p className="text-sm font-medium text-burgundy-900">Blocked out</p>}
+        {scheduledSameDay && <p className="text-sm text-cool-pine-800">Also scheduled today</p>}
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {options.length > 0 ? (
           <select
             aria-label={`${isInstrumentalist ? 'Instrument' : 'Part'} for ${volunteer.name}`}
@@ -305,7 +285,7 @@ function VolunteerRow({
             onChange={(e) => {
               setSelection(e.target.value)
             }}
-            className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-xs"
+            className="min-h-11 max-w-full rounded-lg border border-warm-green-950/15 px-2 text-base"
           >
             {options.map((option) => (
               <option key={option} value={option}>
@@ -318,36 +298,20 @@ function VolunteerRow({
             {isInstrumentalist ? 'No instruments' : 'No parts'}
           </span>
         )}
-      </td>
-      <td className="px-4 py-2 text-right">
         {alreadyAssigned ? (
-          <span className="text-xs text-warm-green-800/50">Assigned</span>
-        ) : isPending ? (
-          <span className="text-xs text-warm-green-800/70">Checking availability...</span>
-        ) : isError ? (
-          <div className="text-xs text-burgundy-900">
-            <p>Availability unavailable</p>
-            <button
-              onClick={() => {
-                void refetch()
-              }}
-              className="underline"
-            >
-              Retry availability
-            </button>
-          </div>
+          <span className="text-sm text-warm-green-800">Assigned</span>
         ) : (
           <button
             onClick={() => {
-              onAssign(selection, conflict)
+              onAssign(selection)
             }}
-            disabled={selection === ''}
-            className="rounded bg-warm-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-warm-green-800 disabled:opacity-40"
+            disabled={disabled || selection === ''}
+            className="min-h-11 rounded-lg bg-warm-green-600 px-3 text-sm font-medium text-white hover:bg-warm-green-800 disabled:opacity-40"
           >
             Assign
           </button>
         )}
-      </td>
-    </tr>
+      </div>
+    </li>
   )
 }

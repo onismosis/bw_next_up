@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import type { SongWithLinks } from '../api'
 import { getYouTubeVideoId } from '../youtube'
 import { isSpotifyUrl } from '../spotify'
@@ -36,86 +36,63 @@ export function SongCard({
   const hasEditActions = canEdit && (onEdit !== undefined || onDelete !== undefined)
   const hasActions = hasEditActions || onRemove !== undefined
 
-  const openPrimaryLink = () => {
-    if (primaryLink) {
-      window.open(primaryLink.url, '_blank', 'noopener,noreferrer')
-    }
-  }
-
   return (
-    <div
-      className={`rounded-lg border border-warm-green-950/15 bg-white p-4 space-y-2 ${
-        primaryLink
-          ? 'cursor-pointer transition hover:border-warm-green-950/25 hover:shadow-sm'
-          : ''
-      }`}
-      role={primaryLink ? 'link' : undefined}
-      tabIndex={primaryLink ? 0 : undefined}
-      aria-label={primaryLink ? `Open ${song.title}` : undefined}
-      onClick={primaryLink ? openPrimaryLink : undefined}
-      onKeyDown={
-        primaryLink
-          ? (event: KeyboardEvent<HTMLDivElement>) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                openPrimaryLink()
-              }
-            }
-          : undefined
-      }
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-3">
-          {youTubeLink ? (
-            <YouTubeThumbnail url={youTubeLink.url} alt={`${song.title} video thumbnail`} />
-          ) : (
-            spotifyLink && (
-              <SpotifyThumbnail url={spotifyLink.url} alt={`${song.title} album art`} />
-            )
-          )}
-          <div>
-            <p className="font-semibold text-warm-green-950">{song.title}</p>
-            {song.artist && <p className="text-sm text-warm-green-800/70">{song.artist}</p>}
-          </div>
-        </div>
-        {hasActions && (
-          <div className="flex gap-2 flex-shrink-0">
-            {canEdit && onEdit && (
-              <button
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onEdit()
-                }}
-                className="text-sm text-warm-green-600 hover:text-warm-green-800"
-              >
-                Edit
-              </button>
-            )}
-            {canEdit && onDelete && (
-              <button
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onDelete()
-                }}
-                className="text-sm text-burgundy-900 hover:text-burgundy-900"
-              >
-                Delete
-              </button>
-            )}
-            {onRemove && (
-              <button
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onRemove()
-                }}
-                className="text-sm text-burgundy-900 hover:text-burgundy-900"
-              >
-                {removeLabel ?? 'Remove'}
-              </button>
-            )}
-          </div>
+    <article className="space-y-2 rounded-lg border border-warm-green-950/15 bg-white p-3 sm:p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        {youTubeLink ? (
+          <YouTubeThumbnail url={youTubeLink.url} alt={`${song.title} video thumbnail`} />
+        ) : (
+          spotifyLink && <SpotifyThumbnail url={spotifyLink.url} alt={`${song.title} album art`} />
         )}
+        <div className="min-w-0 wrap-anywhere">
+          <h3 className="font-semibold leading-snug text-warm-green-950">
+            {primaryLink ? (
+              <a
+                href={primaryLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${song.title}`}
+                className="flex min-h-11 items-center hover:underline"
+              >
+                {song.title}
+              </a>
+            ) : (
+              song.title
+            )}
+          </h3>
+          {song.artist && (
+            <p className="min-h-11 px-1 text-sm text-warm-green-800/70">{song.artist}</p>
+          )}
+        </div>
       </div>
+      {hasActions && (
+        <div className="flex flex-wrap gap-x-3 border-t border-warm-green-950/10 pt-1">
+          {canEdit && onEdit && (
+            <button
+              onClick={onEdit}
+              className="min-h-11 px-1 text-sm text-warm-green-600 hover:text-warm-green-800"
+            >
+              Edit
+            </button>
+          )}
+          {canEdit && onDelete && (
+            <button
+              onClick={onDelete}
+              className="min-h-11 px-1 text-sm text-burgundy-900 hover:text-burgundy-900"
+            >
+              Delete
+            </button>
+          )}
+          {onRemove && (
+            <button
+              onClick={onRemove}
+              className="min-h-11 px-1 text-sm text-burgundy-900 hover:text-burgundy-900"
+            >
+              {removeLabel ?? 'Remove'}
+            </button>
+          )}
+        </div>
+      )}
 
       {song.song_links.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -125,10 +102,7 @@ export function SongCard({
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(event) => {
-                event.stopPropagation()
-              }}
-              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${LINK_COLORS[link.type] ?? LINK_COLORS.Other ?? ''}`}
+              className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${LINK_COLORS[link.type] ?? LINK_COLORS.Other ?? ''}`}
             >
               {link.type}
             </a>
@@ -139,21 +113,21 @@ export function SongCard({
       {song.lyrics && (
         <div>
           <button
-            onClick={(event) => {
-              event.stopPropagation()
+            aria-expanded={showLyrics}
+            onClick={() => {
               setShowLyrics(!showLyrics)
             }}
-            className="text-sm text-warm-green-800/70 hover:text-warm-green-800"
+            className="min-h-11 px-1 text-sm text-warm-green-800/70 hover:text-warm-green-800"
           >
-            {showLyrics ? '▼ Hide Lyrics' : '▶ Show Lyrics'}
+            {showLyrics ? 'Hide Lyrics' : 'Show Lyrics'}
           </button>
           {showLyrics && (
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-warm-green-800">
+            <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed text-warm-green-800">
               {song.lyrics}
             </p>
           )}
         </div>
       )}
-    </div>
+    </article>
   )
 }

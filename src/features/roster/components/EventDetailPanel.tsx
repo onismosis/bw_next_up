@@ -1,3 +1,5 @@
+import { localDateKey } from '@/shared/date'
+import { AssignmentResponseControls } from './AssignmentResponseControls'
 import { useEffect, useState } from 'react'
 import type { Event } from '../api'
 import {
@@ -11,11 +13,12 @@ import { AssignDialog } from './AssignDialog'
 import { EventMusicDialog } from './EventMusicDialog'
 
 interface Props {
+  selfVolunteerId?: number
   event: Event
   onClose: () => void
 }
 
-export function EventDetailPanel({ event, onClose }: Props) {
+export function EventDetailPanel({ event, onClose, selfVolunteerId }: Props) {
   const [assigning, setAssigning] = useState(false)
   const [managingMusic, setManagingMusic] = useState(false)
   const { data: assignments = [], isLoading } = useAssignments(event.id)
@@ -92,7 +95,7 @@ export function EventDetailPanel({ event, onClose }: Props) {
           {assignments.map((a) => (
             <div
               key={a.id}
-              className="flex items-center justify-between rounded-lg border border-warm-green-950/10 bg-warm-green-cream px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warm-green-950/10 bg-warm-green-cream px-3 py-2"
             >
               <div>
                 <p className="text-sm font-medium text-warm-green-950">{a.volunteers.name}</p>
@@ -120,6 +123,16 @@ export function EventDetailPanel({ event, onClose }: Props) {
                   Remove
                 </button>
               </div>
+              {a.volunteer_id === selfVolunteerId && event.date >= localDateKey() && (
+                <div className="basis-full">
+                  <AssignmentResponseControls
+                    assignmentId={a.id}
+                    eventId={event.id}
+                    status={a.status}
+                    inlineFeedback
+                  />
+                </div>
+              )}
             </div>
           ))}
         </div>

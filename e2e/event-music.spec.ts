@@ -42,6 +42,7 @@ test('an admin can add an existing song to an event from the modal', async ({ pa
   await page.getByRole('button', { name: /Songs & Playlists/ }).click()
 
   const dialog = page.getByRole('dialog', { name: /Songs and playlists for Sunday Worship/ })
+  await dialog.getByRole('textbox', { name: 'Search songs to add' }).fill('Amazing Grace')
   await expect(dialog.getByText('Amazing Grace')).toBeVisible()
 
   await dialog.getByRole('button', { name: 'Add', exact: true }).first().click()
@@ -106,7 +107,7 @@ test('an admin can create a new song and attach it to the event', async ({ page 
   await dialog.getByRole('button', { name: '+ New Song' }).click()
 
   const songDialog = page.getByRole('dialog').filter({ hasText: 'Add Song' })
-  await songDialog.getByRole('textbox').first().fill('New Song')
+  await songDialog.getByRole('textbox', { name: 'Title' }).fill('New Song')
   await songDialog.getByRole('button', { name: 'Save' }).click()
 
   await expect(dialog.getByText('New Song')).toBeVisible()

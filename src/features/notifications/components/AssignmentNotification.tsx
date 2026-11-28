@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { localDateKey } from '@/shared/date'
 import { AssignmentStatusBadge } from '@/features/roster/components/AssignmentStatusBadge'
-import { useRespondToAssignment } from '@/features/roster/hooks'
+import { AssignmentResponseControls } from '@/features/roster/components/AssignmentResponseControls'
 import type { NotificationLogEntry } from '../api'
 import { useAssignmentDetail } from '../hooks'
 
@@ -21,21 +21,38 @@ interface Props {
   notification: NotificationLogEntry
   onMarkRead: () => void
   onDelete: () => void
+  onResponded?: (message: string) => void
 }
 
-export function AssignmentNotification({ notification, onMarkRead, onDelete }: Props) {
-  const [declining, setDeclining] = useState(false)
-  const [reason, setReason] = useState('')
-  const assignmentId = notification.assignment_id ?? 0
-  const { data: detail, isLoading } = useAssignmentDetail(assignmentId)
-  const respond = useRespondToAssignment(detail?.assignment.events?.id ?? 0)
-
-  if (isLoading || !detail) {
+export function AssignmentNotification({ notification, onMarkRead, onDelete, onResponded }: Props) {
+  const {
+    data: detail,
+    isLoading,
+    isError,
+    refetch,
+  } = useAssignmentDetail(notification.assignment_id ?? 0)
+  if (isLoading)
     return (
-      <div className="border-b border-warm-green-950/5 px-4 py-3">
-        <p className="text-sm font-medium text-warm-green-950">{notification.title}</p>
-        <p className="mt-0.5 text-xs text-warm-green-800/70">{notification.message}</p>
-        <p className="mt-1 text-xs text-warm-green-800/50">Loading event details…</p>
+      <p role="status" className="px-4 py-3 text-sm">
+        Loading event details…
+      </p>
+    )
+  if (isError || !detail) {
+    return (
+      <div className="space-y-2 px-4 py-3 text-sm">
+        <p role="alert">Could not load assignment details.</p>
+        <button
+          type="button"
+          className="min-h-11 underline"
+          onClick={() => {
+            void refetch()
+          }}
+        >
+          Retry
+        </button>
+        <button type="button" className="ml-4 min-h-11 text-burgundy-900" onClick={onDelete}>
+          Delete
+        </button>
       </div>
     )
   }
@@ -48,24 +65,12 @@ export function AssignmentNotification({ notification, onMarkRead, onDelete }: P
     assignment.volunteers?.instruments ?? [],
   )
 
-  const respondWith = (status: 'accepted' | 'declined', withReason?: string) => {
-    respond.mutate(
-      { id: assignment.id, status, reason: withReason },
-      {
-        onSuccess: () => {
-          setDeclining(false)
-          setReason('')
-        },
-      },
-    )
-  }
-
   return (
     <div
       className={`border-b border-warm-green-950/5 px-4 py-3 ${notification.read ? 'opacity-60' : ''}`}
       data-assignment-notification={assignment.id}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="space-y-2">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-warm-green-950">{notification.title}</p>
           <p className="mt-0.5 text-xs text-warm-green-800/70">{notification.message}</p>
@@ -107,12 +112,12 @@ export function AssignmentNotification({ notification, onMarkRead, onDelete }: P
             <p className="mt-1 text-xs italic text-burgundy-900">“{assignment.response_reason}”</p>
           )}
         </div>
-        <div className="flex flex-shrink-0 flex-col items-end gap-1">
+        <div className="flex flex-wrap items-center gap-3">
           <AssignmentStatusBadge status={assignment.status} />
           {!notification.read && (
             <button
               onClick={onMarkRead}
-              className="text-xs text-warm-green-600 hover:text-warm-green-800"
+              className="min-h-11 text-sm text-warm-green-600 hover:text-warm-green-800"
             >
               Mark read
             </button>
@@ -120,71 +125,26 @@ export function AssignmentNotification({ notification, onMarkRead, onDelete }: P
           <button
             onClick={onDelete}
             aria-label={`Delete notification: ${notification.title}`}
-            className="text-xs text-burgundy-900/70 hover:text-burgundy-900"
+            className="min-h-11 text-sm text-burgundy-900/70 hover:text-burgundy-900"
           >
             Delete
           </button>
         </div>
       </div>
 
-      {assignment.status === 'pending' && (
-        <div className="mt-2 space-y-2">
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                respondWith('accepted')
-              }}
-              disabled={respond.isPending}
-              className="rounded-lg bg-cool-pine-800 px-2.5 py-1 text-xs font-medium text-white hover:bg-cool-pine-950 disabled:opacity-50"
-            >
-              Accept
-            </button>
-            <button
-              onClick={() => {
-                setDeclining(true)
-              }}
-              disabled={respond.isPending}
-              className="rounded-lg border border-burgundy-900/30 px-2.5 py-1 text-xs font-medium text-burgundy-900 hover:bg-burgundy-900/10 disabled:opacity-50"
-            >
-              Decline
-            </button>
+      {assignment.status === 'pending' &&
+        assignment.events &&
+        assignment.events.date >= localDateKey() && (
+          <div className="mt-2">
+            <AssignmentResponseControls
+              assignmentId={assignment.id}
+              eventId={assignment.events.id}
+              status={assignment.status}
+              inlineFeedback
+              {...(onResponded && { onResponded })}
+            />
           </div>
-          {declining && (
-            <div className="space-y-1.5">
-              <textarea
-                value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value)
-                }}
-                rows={2}
-                placeholder="Reason for declining (optional)"
-                aria-label="Reason for declining"
-                className="w-full rounded-lg border border-warm-green-950/15 px-2 py-1.5 text-xs"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  onClick={() => {
-                    setDeclining(false)
-                    setReason('')
-                  }}
-                  className="rounded-lg border border-warm-green-950/15 px-2 py-1 text-xs text-warm-green-800 hover:bg-warm-green-cream"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    respondWith('declined', reason.trim() || undefined)
-                  }}
-                  disabled={respond.isPending}
-                  className="rounded-lg bg-burgundy-900 px-2 py-1 text-xs font-medium text-white hover:bg-burgundy-maroon disabled:opacity-50"
-                >
-                  Send decline
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+        )}
     </div>
   )
 }

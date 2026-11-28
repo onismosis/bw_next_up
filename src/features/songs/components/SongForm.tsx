@@ -87,7 +87,7 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose()
@@ -97,7 +97,7 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 sm:p-6 shadow-xl"
       >
         <h2 className="mb-4 text-lg font-semibold text-warm-green-950">
           {existing ? 'Edit Song' : 'Add Song'}
@@ -112,7 +112,7 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
                 onClick={() => {
                   append({ type: 'YouTube', url: '' })
                 }}
-                className="text-xs text-warm-green-600 hover:text-warm-green-800"
+                className="min-h-11 text-sm text-warm-green-600 hover:text-warm-green-800"
               >
                 + Add Link
               </button>
@@ -123,16 +123,16 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
                 const typePath = `links.${String(index)}.type` as `links.${number}.type`
                 const urlPath = `links.${String(index)}.url` as `links.${number}.url`
                 return (
-                  <div key={field.id} className="flex gap-2">
+                  <div key={field.id} className="flex flex-wrap gap-2 sm:flex-nowrap">
                     <input
                       type="url"
                       {...register(urlPath)}
                       placeholder="https://..."
-                      className="flex-1 rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm"
+                      className="min-h-11 min-w-0 basis-full rounded-lg border border-warm-green-950/15 px-3 text-base sm:flex-1"
                     />
                     <select
                       {...register(typePath)}
-                      className="rounded-lg border border-warm-green-950/15 px-2 py-1.5 text-sm"
+                      className="min-h-11 rounded-lg border border-warm-green-950/15 px-2 text-base"
                     >
                       {LINK_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -145,7 +145,8 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
                       onClick={() => {
                         remove(index)
                       }}
-                      className="text-warm-green-800/50 hover:text-burgundy-900"
+                      aria-label="Remove link"
+                      className="size-11 shrink-0 rounded-lg text-lg text-burgundy-900 hover:bg-burgundy-900/10"
                     >
                       ✕
                     </button>
@@ -169,7 +170,7 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
               id="song-title"
               type="text"
               {...register('title')}
-              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-base"
             />
             {errors.title && (
               <p className="mt-1 text-xs text-burgundy-900">{errors.title.message}</p>
@@ -187,7 +188,7 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
               id="song-artist"
               type="text"
               {...register('artist')}
-              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-base"
             />
           </div>
 
@@ -202,7 +203,7 @@ export function SongForm({ existing, onSubmit, isPending, onClose }: Props) {
               id="song-lyrics"
               {...register('lyrics')}
               rows={6}
-              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm font-mono"
+              className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-base font-mono"
             />
             {errors.lyrics && (
               <p className="mt-1 text-xs text-burgundy-900">{errors.lyrics.message}</p>

@@ -49,7 +49,11 @@ vi.mock('@/features/members/hooks', () => ({
 }))
 
 vi.mock('@/features/blockouts/hooks', () => ({
-  useMyBlockouts: () => ({ data: availability.blockouts, ...availability }),
+  useBlockoutsOnDate: () => ({
+    data: availability.blockouts,
+    isSuccess: !availability.isPending && !availability.isError,
+    ...availability,
+  }),
 }))
 
 const event: Event = {
@@ -68,6 +72,7 @@ const assignment: AssignmentWithVolunteer = {
   instrument: null,
   status: 'pending',
   response_reason: null,
+  responded_at: null,
   created_at: '2026-09-30T00:00:00Z',
   volunteers: { name: 'Alex', vocal_parts: ['Alto'], instruments: ['Keyboard'] },
 }
@@ -106,6 +111,9 @@ describe('roster assignment flow', () => {
     availability.blockouts = []
     availability.isPending = false
     availability.isError = false
+    availability.refetch.mockImplementation(() =>
+      Promise.resolve({ isSuccess: !availability.isError, data: availability.blockouts }),
+    )
     vi.mocked(getAssignmentsWithVolunteers).mockResolvedValue([])
   })
 
@@ -160,8 +168,7 @@ describe('roster assignment flow', () => {
     await user.selectOptions(screen.getByDisplayValue('All Instruments'), 'Keyboard')
     expect(screen.getAllByRole('dialog')).toHaveLength(2)
 
-    const backdrop = screen.getAllByRole('dialog')[1]?.parentElement
-    if (!backdrop) throw new Error('Assignment picker backdrop is missing')
+    const backdrop = screen.getByRole('dialog', { name: /Assign Volunteer/ })
     await user.click(backdrop)
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(screen.getByText(event.name)).toBeTruthy()
@@ -254,8 +261,8 @@ describe('roster assignment flow', () => {
 
     await user.click(screen.getByRole('button', { name: '+ Assign Volunteer' }))
 
-    expect(screen.queryByRole('button', { name: 'Assign' })).toBeNull()
-    expect(screen.getByText('Availability unavailable')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Assign' }).disabled).toBe(true)
+    expect(screen.getByRole('alert').textContent).toContain('Availability unavailable')
     await user.click(screen.getByRole('button', { name: 'Retry availability' }))
     expect(availability.refetch).toHaveBeenCalledOnce()
     expect(createAssignment).not.toHaveBeenCalled()
@@ -268,8 +275,8 @@ describe('roster assignment flow', () => {
 
     await user.click(screen.getByRole('button', { name: '+ Assign Volunteer' }))
 
-    expect(screen.queryByRole('button', { name: 'Assign' })).toBeNull()
-    expect(screen.getByText('Checking availability...')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Assign' }).disabled).toBe(true)
+    expect(screen.getByText('Checking availability…')).toBeTruthy()
     expect(createAssignment).not.toHaveBeenCalled()
   })
 

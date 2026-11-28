@@ -10,6 +10,7 @@ test('the songs page supports creating playlists', async ({ page }) => {
   const state = mockSupabaseRest(page, { songs, playlists: [], playlist_songs: [] })
 
   await page.goto('/songs')
+  await page.getByRole('button', { name: 'Playlists' }).click()
 
   await page.getByRole('button', { name: '+ New Playlist' }).click()
 
@@ -36,6 +37,7 @@ test('a typed name wins over the default and songs can be added to the playlist'
   const state = mockSupabaseRest(page, { songs, playlists: [], playlist_songs: [] })
 
   await page.goto('/songs')
+  await page.getByRole('button', { name: 'Playlists' }).click()
   await page.getByRole('button', { name: '+ New Playlist' }).click()
   await page.getByLabel('Playlist name').fill('Sunday Set')
   await page.getByRole('button', { name: 'Create' }).click()

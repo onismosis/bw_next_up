@@ -1,3 +1,4 @@
+import { Modal } from '@/shared/ui/Modal'
 import { useState } from 'react'
 import { defaultPlaylistName } from '../playlist-utils'
 import type { PlaylistWithSongs, SongWithLinks } from '../api'
@@ -17,31 +18,20 @@ function PlaylistForm({
   placeholder,
   onCreate,
   isPending,
+  isError,
   onClose,
 }: {
   placeholder: string
   onCreate: (name: string) => void
   isPending: boolean
+  isError: boolean
   onClose: () => void
 }) {
   const [name, setName] = useState('')
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose()
-        }
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="New playlist"
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
-      >
-        <h2 className="text-lg font-semibold text-warm-green-950">New Playlist</h2>
+    <Modal title="New Playlist" onClose={onClose}>
+      <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4">
         <input
           value={name}
           onChange={(e) => {
@@ -49,15 +39,20 @@ function PlaylistForm({
           }}
           placeholder={placeholder}
           aria-label="Playlist name"
-          className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-sm placeholder:text-warm-green-800/50"
+          className="w-full rounded-lg border border-warm-green-950/15 px-3 py-2 text-base placeholder:text-warm-green-800/50"
         />
         <p className="text-xs text-warm-green-800/50">
           Leave empty to use the suggested name “{placeholder}”.
         </p>
-        <div className="flex justify-end gap-2">
+        {isError && (
+          <p role="alert" className="text-sm text-burgundy-900">
+            Could not create the playlist. Try again.
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
           <button
             onClick={onClose}
-            className="rounded-lg border border-warm-green-950/15 px-4 py-2 text-sm text-warm-green-800 hover:bg-warm-green-cream"
+            className="rounded-lg border border-warm-green-950/15 min-h-11 px-4 text-sm text-warm-green-800 hover:bg-warm-green-cream"
           >
             Cancel
           </button>
@@ -66,13 +61,13 @@ function PlaylistForm({
               onCreate(name.trim() || placeholder)
             }}
             disabled={isPending}
-            className="rounded-lg bg-warm-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
+            className="rounded-lg bg-warm-green-600 min-h-11 px-4 text-sm font-medium text-white hover:bg-warm-green-800 disabled:opacity-50"
           >
             Create
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -93,9 +88,10 @@ export function PlaylistSection({ songs }: Props) {
         <h2 className="text-lg font-semibold text-warm-green-950">Playlists</h2>
         <button
           onClick={() => {
+            createPlaylist.reset()
             setCreating(true)
           }}
-          className="rounded-lg bg-warm-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-warm-green-800"
+          className="min-h-11 rounded-lg bg-warm-green-600 px-3 text-sm font-medium text-white hover:bg-warm-green-800"
         >
           + New Playlist
         </button>
@@ -117,7 +113,8 @@ export function PlaylistSection({ songs }: Props) {
                 onClick={() => {
                   setExpanded(expanded === playlist.id ? null : playlist.id)
                 }}
-                className="text-left"
+                aria-expanded={expanded === playlist.id}
+                className="min-h-11 min-w-0 wrap-anywhere text-left"
               >
                 <p className="font-medium text-warm-green-950">
                   {expanded === playlist.id ? '▾ ' : '▸ '}
@@ -135,7 +132,7 @@ export function PlaylistSection({ songs }: Props) {
                   }
                   deletePlaylist.mutate(playlist.id)
                 }}
-                className="text-sm text-burgundy-900 hover:text-burgundy-900"
+                className="min-h-11 shrink-0 px-2 text-sm text-burgundy-900 hover:text-burgundy-900"
               >
                 Delete
               </button>
@@ -148,7 +145,7 @@ export function PlaylistSection({ songs }: Props) {
                 )}
                 {playlist.playlist_songs.map((entry) => (
                   <div key={entry.song_id} className="flex items-center justify-between gap-2">
-                    <p className="text-sm text-warm-green-800">
+                    <p className="min-w-0 wrap-anywhere text-sm text-warm-green-800">
                       {entry.songs?.title ?? 'Unknown song'}
                       {entry.songs?.artist ? (
                         <span className="text-warm-green-800/50"> · {entry.songs.artist}</span>
@@ -158,10 +155,10 @@ export function PlaylistSection({ songs }: Props) {
                       onClick={() => {
                         removeSong.mutate({ playlistId: playlist.id, songId: entry.song_id })
                       }}
-                      className="text-xs text-burgundy-900/80 hover:text-burgundy-900"
+                      className="min-h-11 shrink-0 px-2 text-sm text-burgundy-900/80 hover:text-burgundy-900"
                       aria-label={`Remove ${entry.songs?.title ?? 'song'} from ${playlist.name}`}
                     >
-                      ✕
+                      Remove
                     </button>
                   </div>
                 ))}
@@ -173,7 +170,7 @@ export function PlaylistSection({ songs }: Props) {
                     const songId = Number(e.target.value)
                     if (songId > 0) addSong.mutate({ playlistId: playlist.id, songId })
                   }}
-                  className="w-full rounded-lg border border-warm-green-950/15 px-3 py-1.5 text-sm"
+                  className="min-h-11 w-full rounded-lg border border-warm-green-950/15 px-3 text-base"
                 >
                   <option value="">+ Add a song…</option>
                   {songs
@@ -194,6 +191,7 @@ export function PlaylistSection({ songs }: Props) {
         <PlaylistForm
           placeholder={placeholder}
           isPending={createPlaylist.isPending}
+          isError={createPlaylist.isError}
           onClose={() => {
             setCreating(false)
           }}

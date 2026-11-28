@@ -32,14 +32,16 @@ export function SuccessToast() {
   if (!message) return null
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto w-full max-w-md rounded-2xl border border-cool-pine-800/30 bg-cool-pine-800/10 px-4 py-3 shadow-lg">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-cool-pine-950">{message}</p>
+    <div className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-2xl border border-cool-pine-800/30 bg-white px-4 py-1 shadow-lg">
+      <div className="flex items-center justify-between gap-3">
+        <p role="status" className="min-w-0 wrap-anywhere py-2 text-sm text-cool-pine-950">
+          {message}
+        </p>
         <button
           onClick={() => {
             setMessage(null)
           }}
-          className="text-xs font-medium text-cool-pine-950"
+          className="min-h-11 shrink-0 text-sm font-medium text-cool-pine-950"
         >
           Dismiss
         </button>

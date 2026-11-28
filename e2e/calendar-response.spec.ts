@@ -9,6 +9,10 @@ import {
   type Row,
 } from './helpers'
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 27, 12))
+})
+
 const event = {
   id: 3,
   date: '2026-12-06',
@@ -51,31 +55,33 @@ function memberBackend(page: Page, assignments: Row[] = [memberAssignment]) {
   })
 }
 
-test('a member can accept from the calendar hover card, clearing the notification', async ({
+test('a member can accept from the calendar event dialog, clearing the notification', async ({
   page,
-}) => {
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 660 })
   await installAuth(page, memberVolunteer)
   const state = memberBackend(page)
 
   await page.goto('/member/schedule')
   await page.getByRole('button', { name: 'calendar' }).click()
   await goToCalendarMonth(page, event.date)
-  await page.getByRole('button', { name: /Sunday Worship/ }).hover()
-  await page.getByRole('button', { name: 'Accept' }).click()
+  await page.getByRole('button', { name: /Sunday Worship/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Accept' }).click()
 
-  await expect(page.getByText('Assignment accepted.')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('Assignment accepted.')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('assignment-response.png') })
   expect(state.assignments.find((row) => row.id === 11)).toMatchObject({ status: 'accepted' })
   expect(state.notification_log ?? []).toHaveLength(0)
 })
 
-test('a member can decline with a reason from the calendar hover card', async ({ page }) => {
+test('a member can decline with a reason from the calendar event dialog', async ({ page }) => {
   await installAuth(page, memberVolunteer)
   const state = memberBackend(page)
 
   await page.goto('/member/schedule')
   await page.getByRole('button', { name: 'calendar' }).click()
   await goToCalendarMonth(page, event.date)
-  await page.getByRole('button', { name: /Sunday Worship/ }).hover()
+  await page.getByRole('button', { name: /Sunday Worship/ }).click()
   await page.getByRole('button', { name: 'Decline' }).click()
   await page.getByLabel('Reason for declining').fill('Family trip that weekend')
   await page.getByRole('button', { name: 'Send decline' }).click()
@@ -187,7 +193,29 @@ test('an admin sees a response alert without member accept/decline controls', as
   await page.goto('/admin/roster')
   await openNotifications(page)
 
-  await expect(page.getByText('Assignment response')).toBeVisible()
+  await expect(page.getByText('Assignment response', { exact: true })).toBeVisible()
   await expect(page.getByText(/Mia Member declined/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Accept' })).toHaveCount(0)
+})
+
+test('the phone calendar opens a historical assignment as read-only', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await installAuth(page, memberVolunteer)
+  mockSupabaseRest(page, {
+    volunteers: [{ ...memberVolunteer }],
+    events: [{ ...event, date: '2026-10-04' }],
+    assignments: [{ ...memberAssignment, status: 'accepted' }],
+  })
+  await page.goto('/member/schedule')
+  await expect(page.getByText('No upcoming assignments.')).toBeVisible()
+  await page.getByRole('button', { name: 'calendar' }).click()
+  await goToCalendarMonth(page, '2026-10-04')
+  await page.getByRole('button', { name: '2026-10-04, 1 event' }).click()
+  await page.getByRole('button', { name: /Sunday Worship/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Sunday Worship' })
+  await expect(dialog.getByText('Accepted')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Change response' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: /Sunday Worship/ })).toBeFocused()
 })

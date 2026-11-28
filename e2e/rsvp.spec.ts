@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installAuth, memberVolunteer, mockSupabaseRest } from './helpers'
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 27, 12))
+})
+
 const event = {
   id: 3,
   date: '2026-12-06',
