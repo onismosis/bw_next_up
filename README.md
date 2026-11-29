@@ -70,10 +70,20 @@ requests under **Members → Membership requests**. Existing linked volunteers k
 access. A decline is visible when the applicant checks their status. Leave
 **Notify applicant** unchecked to skip the push and any future email for that decision.
 
+### Hosted rollout status
+
+- The linked Supabase project has applied `20261128000000_native_schedule` and
+  `20261128000100_native_push`. The membership migration remains pending.
+- Vercel has the required web environment variables in Production and Preview.
+  Apply the membership migration and release the matching web build together.
+- The linked Supabase project has no staging branch. The hosted Edge Functions,
+  notification webhook, and APNs and browser push secrets were absent during
+  rollout verification. Web push display also requires service-worker handlers.
+
 Apply the native schedule and push migrations before the membership migration.
 Coordinate the migration and `ios-push` deployment in staging, then release both
-clients. The same APNs secrets and cron job handle membership and schedule pushes.
-For the existing browser push integration, set a random Edge Function secret
+clients. Once configured, the APNs secrets and cron job serve both membership and schedule pushes.
+To enable the browser push webhook, set a random Edge Function secret
 named `WEB_PUSH_WEBHOOK_SECRET` and add the same value as the `x-webhook-secret`
 header on the `notification_log` INSERT webhook before deploying `send-push`.
 Check the service-only `notification_events`, `notification_event_recipients`,
