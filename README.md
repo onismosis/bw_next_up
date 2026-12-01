@@ -112,3 +112,12 @@ where request.account = first_admin.auth_id and request.status in ('pending', 'd
 
 Run `supabase/tests/membership.sql` and `supabase/tests/native_schedule.sql`
 against a disposable migrated database before release.
+
+## TODO
+
+### iOS push setup
+
+- [ ] Set up the Apple Developer account and team.
+- [ ] Register the app and widget identifiers and enable Push Notifications for the app identifier.
+- [ ] Create the APNs signing key and configure it in Supabase.
+- [ ] Install a signed build on a physical iPhone and verify push delivery before rollout.
