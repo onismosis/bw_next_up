@@ -3,7 +3,8 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ensureVolunteer, type Volunteer } from './api'
+import type { Session as AppSession } from '@/types/app.types'
+import { resolveMembership } from './api'
 import { useInitAuth } from './hooks'
 import { useAuthStore } from './store'
 
@@ -17,7 +18,7 @@ const { getSession, onAuthStateChange, unsubscribe, replace } = vi.hoisted(() =>
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession, onAuthStateChange } },
 }))
-vi.mock('./api', () => ({ ensureVolunteer: vi.fn() }))
+vi.mock('./api', () => ({ resolveMembership: vi.fn() }))
 
 const user: User = {
   id: 'member-auth-id',
@@ -27,19 +28,13 @@ const user: User = {
   user_metadata: {},
   created_at: '2026-09-30T00:00:00Z',
 }
-const volunteer: Volunteer = {
-  id: 7,
-  auth_id: user.id,
+const volunteer = {
+  status: 'authenticated',
+  volunteerId: 7,
   name: 'Alex',
-  email: 'alex@example.test',
-  avatar_url: null,
   role: 'member',
-  vocal_parts: [],
-  instruments: [],
-  contact: null,
-  song_editor_granted_until: null,
-  created_at: user.created_at,
-}
+  grantedUntil: null,
+} satisfies AppSession
 let authListener: (event: AuthChangeEvent, session: Session | null) => void
 
 describe('auth session lifecycle', () => {
@@ -48,7 +43,7 @@ describe('auth session lifecycle', () => {
     vi.stubGlobal('location', { replace })
     useAuthStore.setState({ session: { status: 'loading' } })
     getSession.mockResolvedValue({ data: { session: { user } }, error: null })
-    vi.mocked(ensureVolunteer).mockResolvedValue(volunteer)
+    vi.mocked(resolveMembership).mockResolvedValue(volunteer)
     onAuthStateChange.mockImplementation((listener: typeof authListener) => {
       authListener = listener
       return { data: { subscription: { unsubscribe } } }
@@ -65,7 +60,7 @@ describe('auth session lifecycle', () => {
   it.each(['admin', 'member'] as const)(
     'restores an authenticated %s without redirecting',
     async (role) => {
-      vi.mocked(ensureVolunteer).mockResolvedValue({ ...volunteer, role })
+      vi.mocked(resolveMembership).mockResolvedValue({ ...volunteer, role })
       renderHook(() => {
         useInitAuth()
       })
@@ -73,7 +68,7 @@ describe('auth session lifecycle', () => {
       await waitFor(() => {
         expect(useAuthStore.getState().session).toEqual({
           status: 'authenticated',
-          volunteerId: volunteer.id,
+          volunteerId: volunteer.volunteerId,
           role,
           name: volunteer.name,
           grantedUntil: null,
@@ -112,7 +107,7 @@ describe('auth session lifecycle', () => {
       authListener('INITIAL_SESSION', null)
     })
 
-    expect(ensureVolunteer).not.toHaveBeenCalled()
+    expect(resolveMembership).not.toHaveBeenCalled()
     expect(replace).not.toHaveBeenCalled()
   })
 
@@ -141,11 +136,11 @@ describe('auth session lifecycle', () => {
 
       // Profile requests perform their own getSession call. They must not start
       // while the SDK is dispatching an event under its session lock.
-      expect(ensureVolunteer).not.toHaveBeenCalled()
+      expect(resolveMembership).not.toHaveBeenCalled()
       await act(async () => {
         await vi.runOnlyPendingTimersAsync()
       })
-      expect(ensureVolunteer).toHaveBeenCalledExactlyOnceWith(user)
+      expect(resolveMembership).toHaveBeenCalledExactlyOnceWith(user.id)
       expect(useAuthStore.getState().session.status).toBe('authenticated')
     },
   )
@@ -174,7 +169,7 @@ describe('auth session lifecycle', () => {
       await vi.runOnlyPendingTimersAsync()
     })
 
-    expect(ensureVolunteer).not.toHaveBeenCalled()
+    expect(resolveMembership).not.toHaveBeenCalled()
     expect(useAuthStore.getState().session.status).toBe('guest')
   })
 

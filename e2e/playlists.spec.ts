@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockSupabaseRest } from './helpers'
+import { installAuth, memberVolunteer, mockSupabaseRest } from './helpers'
 
 const songs = [
   { id: 1, title: 'Amazing Grace', artist: null, lyrics: null, created_at: '2026-01-01T00:00:00Z' },
@@ -7,7 +7,13 @@ const songs = [
 ]
 
 test('the songs page supports creating playlists', async ({ page }) => {
-  const state = mockSupabaseRest(page, { songs, playlists: [], playlist_songs: [] })
+  await installAuth(page, memberVolunteer)
+  const state = mockSupabaseRest(page, {
+    songs,
+    playlists: [],
+    playlist_songs: [],
+    volunteers: [{ ...memberVolunteer }],
+  })
 
   await page.goto('/songs')
   await page.getByRole('button', { name: 'Playlists' }).click()
@@ -34,7 +40,13 @@ test('the songs page supports creating playlists', async ({ page }) => {
 test('a typed name wins over the default and songs can be added to the playlist', async ({
   page,
 }) => {
-  const state = mockSupabaseRest(page, { songs, playlists: [], playlist_songs: [] })
+  await installAuth(page, memberVolunteer)
+  const state = mockSupabaseRest(page, {
+    songs,
+    playlists: [],
+    playlist_songs: [],
+    volunteers: [{ ...memberVolunteer }],
+  })
 
   await page.goto('/songs')
   await page.getByRole('button', { name: 'Playlists' }).click()
@@ -52,4 +64,19 @@ test('a typed name wins over the default and songs can be added to the playlist'
     page.locator('[data-playlist-id] p').filter({ hasText: 'Amazing Grace' }),
   ).toBeVisible()
   await expect.poll(() => state.playlist_songs[0]).toMatchObject({ playlist_id: 1, song_id: 1 })
+})
+
+test('guests can browse existing playlists without editing', async ({ page }) => {
+  mockSupabaseRest(page, {
+    songs,
+    playlists: [{ id: 1, name: 'Sunday Set' }],
+    playlist_songs: [{ playlist_id: 1, song_id: 1, position: 0 }],
+  })
+  await page.goto('/songs')
+  await page.getByRole('button', { name: 'Playlists' }).click()
+  await page.getByRole('button', { name: /Sunday Set/ }).click()
+  await expect(page.getByText('Amazing Grace')).toBeVisible()
+  await expect(page.getByRole('button', { name: '+ New Playlist' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+  await expect(page.getByLabel('Add song to Sunday Set')).toHaveCount(0)
 })

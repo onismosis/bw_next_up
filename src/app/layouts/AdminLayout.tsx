@@ -1,6 +1,8 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Navigate, NavLink, Outlet } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { useInstallPrompt } from '@/shared/hooks/useInstallPrompt'
+import { useSession } from '@/features/auth/hooks'
+import { membershipHome } from '@/features/auth/api'
 import { supabase } from '@/lib/supabase'
 import upNextLogo from '@/assets/up_next.webp'
 
@@ -14,7 +16,12 @@ const navItems = [
 ]
 
 export function AdminLayout() {
+  const session = useSession()
   const { isInstallable, prompt } = useInstallPrompt()
+
+  if (session.status === 'loading') return null
+  if (session.status !== 'authenticated') return <Navigate to={membershipHome(session)} replace />
+  if (session.role !== 'admin') return <Navigate to={membershipHome(session)} replace />
 
   const signOut = () => {
     void supabase.auth.signOut()

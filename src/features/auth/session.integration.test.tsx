@@ -117,7 +117,9 @@ describe('seeded protected-page initialization with the real Supabase SDK', () =
       },
       { wrapper: StrictMode },
     )
-    await expect(requireAdminLoader()).resolves.toBeNull()
+    await expect(
+      requireAdminLoader({ request: new Request('http://app.test/admin/roster') }),
+    ).resolves.toBeNull()
     await waitFor(() => {
       expect(useAuthStore.getState().session).toEqual({
         status: 'authenticated',

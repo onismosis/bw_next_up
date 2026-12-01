@@ -16,7 +16,13 @@ ReactDOM.createRoot(rootEl).render(
       persistOptions={{
         persister: queryPersister,
         maxAge: 1000 * 60 * 60 * 24,
-        buster: '2026-10-06-multi-parts',
+        buster: '2026-11-28-membership',
+        dehydrateOptions: {
+          shouldDehydrateQuery: ({ queryKey, state }) =>
+            state.status === 'success' &&
+            (queryKey[0] === 'songs' || queryKey[0] === 'playlists') &&
+            queryKey.length === 1,
+        },
       }}
     >
       <AppProviders />

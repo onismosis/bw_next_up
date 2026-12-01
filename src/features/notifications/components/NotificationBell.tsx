@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Modal } from '@/shared/ui/Modal'
 import { useSession } from '@/features/auth/hooks'
 import {
@@ -140,6 +141,20 @@ export function NotificationBell() {
                     )}
                     {!isExpanded && (
                       <>
+                        {notification.type === 'membership_requested' &&
+                          session.status === 'authenticated' &&
+                          session.role === 'admin' && (
+                            <Link
+                              to="/admin/members#membership-requests"
+                              className="flex min-h-11 items-center font-medium underline"
+                              onClick={() => {
+                                if (!notification.read) onMarkRead()
+                                setOpen(false)
+                              }}
+                            >
+                              Review membership requests
+                            </Link>
+                          )}
                         {!notification.read && (
                           <button
                             type="button"

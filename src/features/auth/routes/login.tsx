@@ -1,15 +1,22 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { useSession } from '../hooks'
+import { membershipDestination } from '../api'
 import upNextLogo from '@/assets/up_next.webp'
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [params] = useSearchParams()
+  const session = useSession()
+  const next = params.get('next')
 
   const signIn = async (provider: 'google' | 'apple') => {
     setLoading(true)
     setError(null)
+    if (next) sessionStorage.setItem('bw-auth-destination', next)
+    else sessionStorage.removeItem('bw-auth-destination')
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/callback` },
@@ -18,6 +25,10 @@ export default function LoginPage() {
       setError(authError.message)
       setLoading(false)
     }
+  }
+
+  if (session.status !== 'loading' && session.status !== 'guest') {
+    return <Navigate to={membershipDestination(session, next)} replace />
   }
 
   return (

@@ -9,10 +9,11 @@ import type { SongFormValues } from '../schemas'
 interface Props {
   songs: SongWithLinks[]
   canEdit: boolean
+  canEditPlaylists: boolean
   grantedUntil?: string | null
 }
 
-export function SongList({ songs, canEdit }: Props) {
+export function SongList({ songs, canEdit, canEditPlaylists }: Props) {
   const [section, setSection] = useState<'Library' | 'Playlists'>('Library')
   const [search, setSearch] = useState('')
   const searchTerm = search.trim().toLocaleLowerCase()
@@ -138,7 +139,7 @@ export function SongList({ songs, canEdit }: Props) {
         />
       )}
 
-      {section === 'Playlists' && <PlaylistSection songs={songs} />}
+      {section === 'Playlists' && <PlaylistSection songs={songs} canEdit={canEditPlaylists} />}
     </div>
   )
 }

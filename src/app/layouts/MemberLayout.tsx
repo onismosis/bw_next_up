@@ -1,7 +1,8 @@
-import { matchPath, Navigate, NavLink, Outlet, useLoaderData, useLocation } from 'react-router-dom'
-import type { requireMemberLoader } from '@/features/auth/loaders'
+import { matchPath, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { useInstallPrompt } from '@/shared/hooks/useInstallPrompt'
+import { useSession } from '@/features/auth/hooks'
+import { membershipHome } from '@/features/auth/api'
 import { supabase } from '@/lib/supabase'
 import upNextLogo from '@/assets/up_next.webp'
 
@@ -13,11 +14,14 @@ const navItems = [
 ]
 
 export function MemberLayout() {
+  const session = useSession()
   const { isInstallable, prompt } = useInstallPrompt()
-  const { role } = useLoaderData<typeof requireMemberLoader>()
   const location = useLocation()
 
-  if (role === 'admin') {
+  if (session.status === 'loading') return null
+  if (session.status !== 'authenticated') return <Navigate to={membershipHome(session)} replace />
+
+  if (session.role === 'admin') {
     const isSchedule =
       matchPath('/member', location.pathname) ?? matchPath('/member/schedule', location.pathname)
     const isBlockouts = matchPath('/member/blockouts', location.pathname)

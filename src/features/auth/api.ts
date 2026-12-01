@@ -1,4 +1,4 @@
-import type { User } from '@supabase/supabase-js'
+import type { Session } from '@/types/app.types'
 import { supabase } from '@/lib/supabase'
 import type { Tables } from '@/lib/supabase'
 
@@ -15,35 +15,50 @@ export async function getCurrentVolunteer(authId: string): Promise<Volunteer | n
   return data
 }
 
-export async function upsertVolunteer(
-  authId: string,
-  name: string,
-  email: string,
-  avatarUrl: string | null,
-): Promise<Volunteer> {
-  const { data, error } = await supabase
-    .from('volunteers')
-    .upsert({ auth_id: authId, name, email, avatar_url: avatarUrl }, { onConflict: 'auth_id' })
-    .select()
-    .single()
+type Membership = { status: 'approved'; volunteer: Volunteer } | { status: 'pending' | 'declined' }
 
-  if (error) throw error
-  return data
-}
-
-export async function ensureVolunteer(authUser: User): Promise<Volunteer> {
-  const existingVolunteer = await getCurrentVolunteer(authUser.id)
-  if (existingVolunteer) return existingVolunteer
-
-  const fullName =
-    typeof authUser.user_metadata.full_name === 'string' ? authUser.user_metadata.full_name : null
-  const avatarUrl =
-    typeof authUser.user_metadata.avatar_url === 'string' ? authUser.user_metadata.avatar_url : null
-  const email = authUser.email ?? null
-
-  if (!email) {
-    throw new Error('Authenticated user is missing an email address')
+export async function resolveMembership(account: string): Promise<Session> {
+  // Existing approved profiles can use the normal RLS-protected read.
+  let volunteer = await getCurrentVolunteer(account)
+  if (!volunteer) {
+    const { data, error } = await supabase.rpc('resolve_membership')
+    if (error) {
+      return {
+        status: 'error',
+        message:
+          error.code === '22023' ? error.message : 'Could not check your membership. Try again.',
+      }
+    }
+    const membership = data as unknown as Membership
+    if (membership.status !== 'approved') return { status: membership.status }
+    volunteer = membership.volunteer
   }
 
-  return upsertVolunteer(authUser.id, fullName ?? email, email, avatarUrl)
+  if (volunteer.auth_id !== account) throw new Error('The signed-in account changed')
+  return {
+    status: 'authenticated',
+    volunteerId: volunteer.id,
+    role: volunteer.role,
+    name: volunteer.name,
+    grantedUntil: volunteer.song_editor_granted_until,
+  }
+}
+
+export function membershipHome(session: Session): string {
+  if (session.status === 'authenticated') {
+    return session.role === 'admin' ? '/admin/roster' : '/member/schedule'
+  }
+  return session.status === 'guest' ? '/login' : '/membership'
+}
+
+export function membershipDestination(session: Session, next: string | null): string {
+  if (session.status === 'authenticated' && next?.startsWith('/member/')) return next
+  if (
+    session.status === 'authenticated' &&
+    session.role === 'admin' &&
+    next?.startsWith('/admin/')
+  ) {
+    return next
+  }
+  return membershipHome(session)
 }

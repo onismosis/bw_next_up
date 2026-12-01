@@ -16,7 +16,8 @@
   - Login screen offers Google and Apple buttons.
   - Clicking a button calls `supabase.auth.signInWithOAuth({ provider: 'google' | 'apple' })` which redirects to the provider and back.
   - On callback, the Supabase session (JWT) is stored in `localStorage` automatically by the client library.
-  - A corresponding row in the `volunteers` table is created or matched by email (via a Postgres trigger or an `upsert` on first login).
+  - On first sign-in with a verified email, an account without an approved volunteer profile creates one pending membership request.
+  - The account keeps its Supabase session and can check its request status while an admin reviews it.
 
 ### US-2: As a user, I want to log out so my session is terminated.
 
@@ -24,20 +25,18 @@
   - `supabase.auth.signOut()` clears the session JWT.
   - The app redirects to the login screen.
 
-### US-3: As a first-time admin, I want to claim the admin role during initial setup so the app has at least one administrator.
+### US-3. Admins review membership requests
 
-- **Acceptance Criteria:**
-  - A Postgres function checks `count(*) FROM volunteers WHERE role = 'admin'`. If zero, the newly-created volunteer row is auto-promoted to `admin`.
-  - Subsequent users are assigned `role: 'member'` by default.
-  - An admin can promote other members to admin from the Settings or Member Management screen (update via Supabase client, enforced by RLS).
+- An operator seeds the first admin’s volunteer profile using the verified account ID. See the [membership setup](../../README.md#membership-approval).
+- Admins see requests under **Members → Membership requests** and can approve or decline each request.
+- Approving adds a member profile or links an unclaimed roster profile with the same verified email. Admins can promote an approved member from the Members page.
+- **Notify applicant** defaults to off for declines. Applicants can see a decline when checking status, and an admin can later approve a declined request.
 
-### US-4: As a user, I want the app to route me to the correct experience (admin or member) after login based on my role.
+### US-4. Signed-in users see the experience for their membership
 
-- **Acceptance Criteria:**
-  - After the OAuth callback, the client fetches the user's `role` from the `volunteers` table via `supabase.from('volunteers').select('role').eq('auth_id', user.id).single()`.
-  - Admins see admin navigation (Roster scheduling, Members, Tally, Songs, Settings).
-  - Members see member navigation (My Schedule, Blockouts, Songs — read-only, Settings).
-  - If the logged-in user has no `volunteers` row yet, one is inserted with `role: 'member'`.
+- Existing linked volunteer profiles retain their roles. Admins see the admin routes and members see the member routes.
+- Pending and declined applicants see their request status and can sign out or check again.
+- Guests and applicants can read public songs and playlists. Playlist edits require membership approval.
 
 ## Technical Wireframe (Markdown)
 
@@ -85,22 +84,12 @@ create table volunteers (
 );
 ```
 
-### Row Level Security (RLS)
+### Membership access
 
-```sql
--- Everyone can read volunteers (needed for roster display)
-alter table volunteers enable row level security;
-create policy "volunteers_select" on volunteers for select using (true);
-
--- Members can update only their own row (limited columns)
-create policy "volunteers_update_self" on volunteers for update
-  using (auth.uid() = auth_id)
-  with check (auth.uid() = auth_id);
-
--- Admins can update any row
-create policy "volunteers_update_admin" on volunteers for update
-  using (exists (select 1 from volunteers where auth_id = auth.uid() and role = 'admin'));
-```
+`resolve_membership()` returns the caller’s membership status. In Supabase, RLS
+requires a linked, approved volunteer profile for access to member tables and
+reserves profile changes and reviews for admins. Requests and notification
+events are maintained server-side. Browser route guards mirror those decisions.
 
 ## Edge Cases
 

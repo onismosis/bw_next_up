@@ -1,6 +1,12 @@
 import type { AssignmentRole, UserRole } from '@/constants'
 
-export type NotificationType = 'reminder' | 'assignment' | 'blockout_alert' | 'assignment_response'
+export type NotificationType =
+  | 'reminder'
+  | 'assignment'
+  | 'blockout_alert'
+  | 'assignment_response'
+  | 'membership_requested'
+  | 'membership_approved'
 
 export type AppNotification =
   | { type: 'reminder'; eventName: string; eventDate: string; role: AssignmentRole }
@@ -16,5 +22,7 @@ export type Session =
       name: string
       grantedUntil: string | null
     }
+  | { status: 'pending' | 'declined' }
+  | { status: 'error'; message: string }
   | { status: 'guest' }
   | { status: 'loading' }

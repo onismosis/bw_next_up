@@ -1,10 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
-import { ensureVolunteer } from '../api'
+import { membershipDestination, resolveMembership } from '../api'
+import { useAuthStore } from '../store'
 
 export default function CallbackPage() {
   const navigate = useNavigate()
+  const exchange = useRef<ReturnType<typeof supabase.auth.exchangeCodeForSession> | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -14,7 +16,8 @@ export default function CallbackPage() {
         const code = new URLSearchParams(window.location.search).get('code')
 
         if (code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(code)
+          exchange.current ??= supabase.auth.exchangeCodeForSession(code)
+          const { error } = await exchange.current
           if (error) throw error
         }
 
@@ -30,16 +33,17 @@ export default function CallbackPage() {
           return
         }
 
-        const volunteer = await ensureVolunteer(authUser)
+        const membership = await resolveMembership(authUser.id)
 
         if (!cancelled) {
-          void navigate(volunteer.role === 'admin' ? '/admin/roster' : '/member/schedule', {
-            replace: true,
-          })
+          useAuthStore.getState().setSession(membership)
+          const next = sessionStorage.getItem('bw-auth-destination')
+          sessionStorage.removeItem('bw-auth-destination')
+          void navigate(membershipDestination(membership, next), { replace: true })
         }
       } catch {
         if (!cancelled) {
-          void navigate('/login', { replace: true })
+          void navigate('/membership', { replace: true })
         }
       }
     }
