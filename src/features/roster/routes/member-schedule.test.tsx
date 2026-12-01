@@ -162,6 +162,38 @@ describe('member schedule RSVP', () => {
     expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
   })
 
+  it('shows one calendar response per event on the same day, including multi-role events', async () => {
+    const pending = makeAssignment()
+    renderPage([
+      pending,
+      { ...pending, id: 12, status: 'accepted' },
+      {
+        ...pending,
+        id: 13,
+        event_id: 4,
+        status: 'declined',
+        events: { ...pending.events, id: 4, name: 'Evening Service' },
+      },
+      {
+        ...pending,
+        id: 14,
+        event_id: 5,
+        status: 'accepted',
+        events: { ...pending.events, id: 5, name: 'Rehearsal' },
+      },
+    ])
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'calendar' }))
+
+    expect(
+      screen.getByRole('button', {
+        name: '2026-10-04, 3 events',
+        description: 'Sunday Worship: Pending. Evening Service: Declined. Rehearsal: Accepted.',
+      }),
+    ).toBeTruthy()
+    expect(screen.getAllByTitle('Sunday Worship: Pending')).toHaveLength(1)
+  })
+
   it('shows cached upcoming assignments offline after the local date changes', async () => {
     const upcoming = makeAssignment()
     const elapsed = {
