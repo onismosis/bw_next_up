@@ -1,11 +1,20 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { CircleCheck, CircleX, Clock } from 'lucide-react'
+import type { AssignmentStatus } from '../api'
+
+const responseIcons = {
+  accepted: { Icon: CircleCheck, color: 'text-cool-pine-800', label: 'Accepted' },
+  declined: { Icon: CircleX, color: 'text-burgundy-900', label: 'Declined' },
+  pending: { Icon: Clock, color: 'text-accent-ochre', label: 'Pending' },
+}
 
 export interface CalendarEvent {
   id: number
   date: string
   name: string
   time: string | null
+  responseStatus?: AssignmentStatus
 }
 
 interface Props<T extends CalendarEvent> {
@@ -45,6 +54,7 @@ export function CalendarGrid<T extends CalendarEvent>({
   onCreateEvent,
   renderEventActions,
 }: Props<T>) {
+  const calendarId = useId()
   const today = new Date()
   const [internalMonth, setInternalMonth] = useState(today)
   const currentMonth = visibleMonth ?? internalMonth
@@ -155,6 +165,11 @@ export function CalendarGrid<T extends CalendarEvent>({
           const day = i + 1
           const dateStr = toDateString(year, month, day)
           const dayEvents = eventsByDate[dateStr] ?? []
+          const responseEvents = dayEvents.filter(
+            (event): event is T & { responseStatus: AssignmentStatus } =>
+              event.responseStatus !== undefined,
+          )
+          const responsesId = responseEvents.length ? `${calendarId}-${dateStr}` : undefined
 
           return (
             <div
@@ -169,6 +184,7 @@ export function CalendarGrid<T extends CalendarEvent>({
                   type="button"
                   className="flex min-h-12 w-full flex-col items-center justify-center text-sm aria-pressed:bg-warm-green-600/20 sm:hidden"
                   aria-label={`${dateStr}, ${String(dayEvents.length)} ${dayEvents.length === 1 ? 'event' : 'events'}`}
+                  aria-describedby={responsesId}
                   aria-pressed={dateStr === selectedDate}
                   onClick={() => {
                     setSelectedDate(dateStr === selectedDate ? null : dateStr)
@@ -200,6 +216,25 @@ export function CalendarGrid<T extends CalendarEvent>({
                   </button>
                 )}
               </div>
+              {responsesId && (
+                <div className="flex flex-wrap justify-center gap-0.5 px-0.5 pb-1 sm:justify-start sm:px-0">
+                  <span id={responsesId} className="sr-only">
+                    {responseEvents
+                      .map(
+                        (event) => `${event.name}: ${responseIcons[event.responseStatus].label}.`,
+                      )
+                      .join(' ')}
+                  </span>
+                  {responseEvents.map((event) => {
+                    const { Icon, color, label } = responseIcons[event.responseStatus]
+                    return (
+                      <span key={event.id} title={`${event.name}: ${label}`}>
+                        <Icon aria-hidden="true" className={`size-3.5 ${color}`} />
+                      </span>
+                    )
+                  })}
+                </div>
+              )}
               {dayEvents.map((e) => (
                 <div
                   key={e.id}

@@ -70,7 +70,13 @@ export default function MemberSchedulePage({ personalView = false }: { personalV
   const scheduledEvents = useMemo(() => {
     const byId = new Map<number, CalendarEvent>()
     for (const assignment of assignments ?? []) {
-      if (assignment.events) byId.set(assignment.events.id, assignment.events)
+      const event = assignment.events
+      if (!event) continue
+      const previous = byId.get(event.id)?.responseStatus
+      // Keep outstanding responses visible when the member has multiple roles.
+      if (!previous || previous === 'accepted' || assignment.status === 'pending') {
+        byId.set(event.id, { ...event, responseStatus: assignment.status })
+      }
     }
     return [...byId.values()]
   }, [assignments])
