@@ -114,6 +114,12 @@ for (const { width, height, hasTouch } of [
         await expect(button).toHaveAttribute('aria-expanded', 'true')
         await expect(button).toHaveCSS('background-color', 'rgb(240, 243, 211)')
         for (const field of fields) await expectFitsDrawer(field)
+        if (button === editTime) {
+          const save = dialog.getByRole('button', { name: 'Save event time' })
+          await expectFitsDrawer(save)
+          await expect(save).toHaveCSS('min-height', '44px')
+          await expect(save).toHaveCSS('background-color', 'rgb(75, 101, 56)')
+        }
         if (width === 390 && button === editTime) {
           await page.screenshot({ path: testInfo.outputPath('event-actions.png') })
         }
