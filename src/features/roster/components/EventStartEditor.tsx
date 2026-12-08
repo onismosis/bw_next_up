@@ -60,7 +60,13 @@ export function EventStartEditor({ event, onSaved }: { event: Event; onSaved: ()
           }}
         />
       </label>
-      <button disabled={save.isPending}>Save event time</button>
+      <button
+        type="submit"
+        disabled={save.isPending}
+        className="min-h-11 w-full rounded-lg bg-warm-green-600 px-4 py-2 text-sm font-medium text-white enabled:hover:bg-warm-green-800 enabled:active:bg-warm-green-800 disabled:opacity-50"
+      >
+        Save event time
+      </button>
       {save.isError && <p role="alert">{save.error.message}</p>}
     </form>
   )
