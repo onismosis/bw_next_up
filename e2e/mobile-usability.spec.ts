@@ -53,6 +53,86 @@ test('a long phone inbox scrolls and filters independently', async ({ page }, te
   await page.screenshot({ path: testInfo.outputPath('inbox.png') })
 })
 
+for (const { width, height, hasTouch } of [
+  { width: 320, height: 568, hasTouch: true },
+  { width: 390, height: 660, hasTouch: true },
+  { width: 768, height: 1024, hasTouch: true },
+  { width: 1440, height: 900, hasTouch: false },
+]) {
+  test.describe(`event actions at ${String(width)} × ${String(height)}`, () => {
+    test.use({ viewport: { width, height }, hasTouch })
+    test('fit the drawer and highlight when expanded', async ({ page }, testInfo) => {
+      await installAuth(page, adminVolunteer)
+      mockSupabaseRest(page, {
+        volunteers: [{ ...adminVolunteer }],
+        events: [{ id: 3, name: 'Sunday Worship', date: '2026-11-29' }],
+        assignments: [],
+        rehearsals: [],
+      })
+      await page.goto('/admin/roster')
+      const activate = (button: Locator) => (hasTouch ? button.tap() : button.press('Enter'))
+      await activate(page.getByRole('button', { name: 'Sunday Worship' }))
+      if (!hasTouch) await page.mouse.move(0, 0)
+      const dialog = page.getByRole('dialog')
+      const editTime = dialog.getByRole('button', { name: 'Edit event time' })
+      const rehearsals = dialog.getByRole('button', { name: 'Manage rehearsals' })
+      await expectContained(page, editTime)
+      await expectContained(page, rehearsals)
+      const editBounds = await editTime.boundingBox()
+      const rehearsalBounds = await rehearsals.boundingBox()
+      if (!editBounds || !rehearsalBounds)
+        throw new Error('Both event actions must have tap targets')
+      expect(editBounds.height).toBeGreaterThanOrEqual(44)
+      expect(rehearsalBounds.height).toBeGreaterThanOrEqual(44)
+      expect(rehearsalBounds.y - (editBounds.y + editBounds.height)).toBeGreaterThanOrEqual(8)
+
+      const drawer = await dialog.boundingBox()
+      if (!drawer) throw new Error('The event drawer must be visible')
+      async function expectFitsDrawer(control: Locator) {
+        await control.scrollIntoViewIfNeeded()
+        await expect(control).toBeInViewport({ ratio: 1 })
+        const bounds = await control.boundingBox()
+        if (!bounds || !drawer) throw new Error('The control must be visible inside the drawer')
+        expect(bounds.x).toBeGreaterThanOrEqual(drawer.x)
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(drawer.x + drawer.width)
+      }
+      for (const { button, other, fields } of [
+        {
+          button: editTime,
+          other: rehearsals,
+          fields: [dialog.getByLabel('Event date'), dialog.getByLabel('Start time in Toronto')],
+        },
+        {
+          button: rehearsals,
+          other: editTime,
+          fields: [dialog.getByLabel('Rehearsal start in Toronto')],
+        },
+      ]) {
+        await expectFitsDrawer(button)
+        await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+        await activate(button)
+        await expect(button).toHaveAttribute('aria-expanded', 'true')
+        await expect(button).toHaveCSS('background-color', 'rgb(240, 243, 211)')
+        for (const field of fields) await expectFitsDrawer(field)
+        if (width === 390 && button === editTime) {
+          await page.screenshot({ path: testInfo.outputPath('event-actions.png') })
+        }
+        const overflowing = await dialog.evaluate((el) =>
+          [el, ...el.querySelectorAll('div, form, section')].some(
+            (node) => node.scrollWidth > node.clientWidth,
+          ),
+        )
+        expect(overflowing).toBe(false)
+        await expectFitsDrawer(other)
+        await activate(button)
+        await expect(button).toHaveAttribute('aria-expanded', 'false')
+        await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+        for (const field of fields) await expect(field).toBeHidden()
+      }
+    })
+  })
+}
+
 test('the phone volunteer picker can search and override a blockout', async ({
   page,
 }, testInfo) => {
