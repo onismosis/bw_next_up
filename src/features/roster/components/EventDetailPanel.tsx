@@ -14,6 +14,9 @@ import { AssignmentStatusBadge } from './AssignmentStatusBadge'
 import { AssignDialog } from './AssignDialog'
 import { EventMusicDialog } from './EventMusicDialog'
 
+const eventActionClassName =
+  'block min-h-11 w-full rounded-lg border border-warm-green-600/40 bg-white px-3 py-2 text-sm font-medium text-warm-green-800 hover:bg-warm-green-cream active:bg-warm-green-cream aria-expanded:border-warm-green-600 aria-expanded:bg-warm-green-cream'
+
 interface Props {
   selfVolunteerId?: number
   event: Event
@@ -93,6 +96,8 @@ export function EventDetailPanel({ event, onClose, selfVolunteerId }: Props) {
 
         <div className="flex-1 overflow-y-auto p-4 space-y-2">
           <button
+            type="button"
+            className={eventActionClassName}
             aria-expanded={editingStart}
             onClick={() => {
               setEditingStart(!editingStart)
@@ -102,6 +107,8 @@ export function EventDetailPanel({ event, onClose, selfVolunteerId }: Props) {
           </button>
           {editingStart && <EventStartEditor event={event} onSaved={onClose} />}
           <button
+            type="button"
+            className={eventActionClassName}
             aria-expanded={showRehearsals}
             onClick={() => {
               setShowRehearsals(!showRehearsals)
